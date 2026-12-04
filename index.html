@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#edf4f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1721" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Rekomendasi saham IHSG harian">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}</style>
+<title>Saevan's Dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one column on a light brand-tinted ground with faint blurred ellipses; eyebrow + title + description above every
+   section; cards in grids with a 30px gap. Spacing (from the Kredibel UI guide): title -> description 8px, description -> action
+   16px (2x); line height = size + 5..9px; buttons pad 8px vertical x 16px horizontal (1:2). */
+:root {
+  --brand: #0c5a86; --brand-soft: #dbeaf5; --brand-soft-2: #c4ddf0;
+  --bg: #edf4f9; --surface: #ffffff; --surface-2: #f3f8fb; --line: #d7e4ed;
+  --fg: #12212d; --muted: #586a78; --up: #11805b; --down: #c23b35; --warn: #a86b12; --on-strong: #ffffff;
+  --blob-1: #8ccaf0; --blob-2: #86dcb5; --blob-3: #f6d38b; --blob-op: .5;
+  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 30px; --s7: 48px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --brand: #66b5e8; --brand-soft: #16324a; --brand-soft-2: #1d4462;
+  --bg: #0b1721; --surface: #12202b; --surface-2: #162836; --line: #243645;
+  --fg: #e5edf3; --muted: #97a8b5; --up: #3cbf8e; --down: #f06a62; --warn: #e2a64a; --on-strong: #061018;
+  --blob-1: #1f5f8c; --blob-2: #1c6b52; --blob-3: #6b5320; --blob-op: .35; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --brand: #66b5e8; --brand-soft: #16324a; --brand-soft-2: #1d4462;
+  --bg: #0b1721; --surface: #12202b; --surface-2: #162836; --line: #243645;
+  --fg: #e5edf3; --muted: #97a8b5; --up: #3cbf8e; --down: #f06a62; --warn: #e2a64a; --on-strong: #061018;
+  --blob-1: #1f5f8c; --blob-2: #1c6b52; --blob-3: #6b5320; --blob-op: .35; color-scheme: dark }
+
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+[hidden] { display: none !important }
+a, button { -webkit-tap-highlight-color: transparent }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 var(--s7) }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.fx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0 }
+.fx i { position: absolute; border-radius: 50%; filter: blur(110px); opacity: var(--blob-op) }
+.fx i:nth-child(1) { width: 520px; height: 420px; background: var(--blob-1); top: -160px; left: -120px }
+.fx i:nth-child(2) { width: 460px; height: 380px; background: var(--blob-2); top: 30%; right: -180px }
+.fx i:nth-child(3) { width: 420px; height: 360px; background: var(--blob-3); bottom: -180px; left: 20% }
+.wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; display: grid; gap: var(--s6) }
+.view { display: grid; gap: var(--s7); min-width: 0 }
+h1, h2, h3 { margin: 0; text-wrap: balance }
+h1 { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.01em }
+h2 { font-size: 19px; line-height: 26px; font-weight: 600 }
+h3 { font-size: 17px; line-height: 24px; font-weight: 600 }
+p { margin: 0 }
+.muted { color: var(--muted) }
+.small { font-size: 13px; line-height: 20px }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.up { color: var(--up) } .down { color: var(--down) }
+.ic { width: 18px; height: 18px; flex: none }
+.eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand) }
+
+.mock { margin-top: var(--s3); border: 1px dashed var(--warn); color: var(--warn); background: var(--surface); border-radius: var(--r-sm); padding: var(--s2) var(--s3); font-size: 13px; line-height: 20px }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding-block: var(--s4) var(--s3); display: grid; gap: var(--s4);
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 92%, transparent); clip-path: inset(0 -100vmax) }
+.brand-row { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: flex-end; justify-content: space-between }
+.title { display: grid; gap: var(--s1) }
+.title .sub { color: var(--muted); margin-top: var(--s1) }
+.status { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted) }
+.status .ic { width: 16px; height: 16px; color: var(--up) }
+.status.stale, .status.stale .ic { color: var(--down); border-color: var(--down) }
+.stale-msg { display: flex; gap: var(--s2); align-items: flex-start; color: var(--down); font-size: 13px; line-height: 20px }
+.stale-msg .ic { width: 16px; height: 16px; margin-top: 2px; flex: none }
+nav.tabs { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px }
+nav.tabs a { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; background: var(--surface); border: 1px solid var(--line) }
+nav.tabs a[aria-current="page"] { background: var(--brand); color: var(--on-strong); border-color: var(--brand) }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px }
+
+.sec { display: grid; gap: var(--s4) }
+.sec-head { display: grid; gap: var(--s2) }
+.sec-head .t { display: grid; gap: var(--s1) }
+.sec-head .t h2 { display: flex; align-items: center; gap: var(--s3) }
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 var(--s2); border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-num); font-size: 13px; font-weight: 600 }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s6) }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s5); display: grid; gap: var(--s4); min-width: 0 }
+.box { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--brand-soft-2); flex: none }
+.box > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand) }
+.box.sell { background: color-mix(in srgb, var(--down) 22%, var(--surface)) } .box.sell > span { background: color-mix(in srgb, var(--down) 12%, var(--surface)); color: var(--down) }
+.mono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand); font-family: var(--font-num); font-weight: 600; font-size: 13px; flex: none }
+
+
+.buy-head { display: flex; align-items: center; gap: var(--s3) }
+.buy-head .t { display: grid; gap: 0; min-width: 0 }
+.buy-head .t b { font-family: var(--font-num); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: .02em }
+ul.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3) }
+ul.steps li { display: grid; grid-template-columns: 30px 1fr; gap: var(--s3); align-items: start }
+.dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-soft); color: var(--brand) }
+.dot .ic { width: 16px; height: 16px }
+.dot.warn { background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn) }
+.dot.bad { background: color-mix(in srgb, var(--down) 14%, var(--surface)); color: var(--down) }
+ul.steps .sub { color: var(--muted); font-size: 13px; line-height: 20px }
+.price { font-family: var(--font-num); font-weight: 600 }
+.btn { justify-self: start; display: inline-flex; align-items: center; gap: var(--s2); font: inherit; font-weight: 500; padding: var(--s2) var(--s4); border-radius: var(--r-sm); border: 1px solid var(--brand); background: transparent; color: var(--brand); cursor: pointer }
+.btn .ic { width: 16px; height: 16px }
+.btn.done { background: var(--brand); color: var(--on-strong) }
+.actions { padding-top: var(--s2) }
+.badge { justify-self: start; display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600 }
+.badge .ic { width: 16px; height: 16px }
+.badge.ok { color: var(--up); background: color-mix(in srgb, var(--up) 12%, var(--surface)) }
+.badge.wait { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)) }
+.badge.no { color: var(--muted); background: var(--surface-2) }
+.badge.bad { color: var(--down); background: color-mix(in srgb, var(--down) 12%, var(--surface)) }
+.status.live .ic { color: var(--warn) }
+.tag { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--up); background: color-mix(in srgb, var(--up) 12%, var(--surface)); font-family: var(--font-ui) }
+
+.empty { display: grid; justify-items: center; gap: var(--s3); text-align: center; padding: var(--s5); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r-lg) }
+.wire { position: relative; width: 150px; height: 84px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); padding: var(--s3); display: grid; gap: var(--s2); align-content: start }
+.wire i { display: block; height: 8px; border-radius: 4px; background: var(--brand-soft-2) }
+.wire i:nth-child(1) { width: 60% } .wire i:nth-child(2) { width: 85% } .wire i:nth-child(3) { width: 45% }
+.wire .em { position: absolute; right: -12px; bottom: -12px; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; font-size: 20px }
+
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden }
+.row { display: grid; grid-template-columns: 44px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line) }
+.row:last-child { border-bottom: 0 }
+.row .t { display: grid; gap: 0; min-width: 0 }
+.row .t b { font-family: var(--font-num); font-weight: 600 }
+.row .val { font-family: var(--font-num); font-weight: 600; text-align: right }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: var(--s1); max-width: 240px }
+.bar > i { display: block; height: 100%; background: var(--brand) }
+
+.kpi { display: flex; gap: var(--s4); align-items: center }
+.kpi .t { display: grid; gap: 0; min-width: 0 }
+.kpi .t span { color: var(--muted); font-size: 13px; line-height: 20px }
+.kpi .t b { font-family: var(--font-num); font-size: 22px; line-height: 28px; font-weight: 600; white-space: nowrap }
+.kpi .t small { color: var(--muted); font-size: 13px; line-height: 20px }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--s6) }
+.kpis .card { padding: var(--s4) var(--s5) }
+
+.eq { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none }
+.eq svg { display: block; width: 100%; height: auto; overflow: visible }
+.eq .grid-l { stroke: var(--line); stroke-width: 1 }
+.eq .base-l { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3 }
+.eq .ax { fill: var(--muted); font-size: 12px; font-family: var(--font-ui) }
+.eq .line { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+.eq .area { fill: var(--brand); opacity: .08 }
+.eq .end { fill: var(--fg); font-size: 13px; font-weight: 600; font-family: var(--font-num) }
+.eq .xh { stroke: var(--muted); stroke-width: 1 }
+.eq .dot { fill: var(--brand); stroke: var(--surface); stroke-width: 2 }
+.eq .tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s1) var(--s3);
+  font-size: 13px; line-height: 20px; box-shadow: 0 2px 10px color-mix(in srgb, var(--fg) 10%, transparent); white-space: nowrap }
+.eq .tip b { font-family: var(--font-num) }
+.heat { overflow-x: auto }
+.heat table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 660px; font-size: 13px; line-height: 20px }
+.heat th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 0 0 var(--s1) }
+.heat th.row-h { text-align: left; color: var(--fg); font-size: 14px; font-weight: 600; padding-right: var(--s2); text-transform: none; letter-spacing: 0 }
+.heat td { height: 40px; text-align: center; border-radius: 6px; font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.heat td.na { background: var(--surface-2); color: var(--muted) }
+.heat td.y { font-weight: 600 }
+.heat .gap { width: 6px; padding: 0 }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: 13px; line-height: 20px; color: var(--muted) }
+.legend .scale { display: flex; border-radius: 4px; overflow: hidden }
+.legend .scale i { width: 26px; height: 12px; display: block }
+
+footer { display: grid; gap: var(--s3); color: var(--muted); font-size: 13px; line-height: 20px; border-top: 1px solid var(--line); padding-top: var(--s5) }
+footer p { display: flex; gap: var(--s2); align-items: flex-start }
+footer .ic { width: 16px; height: 16px; margin-top: 2px }
+.heat-cards { display: none }
+.ycard { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: grid; gap: var(--s3) }
+.yhead { display: flex; justify-content: space-between; align-items: center }
+.yhead b { font-size: 16px; line-height: 22px }
+.ytot { font-family: var(--font-num); font-weight: 600; padding: 2px 10px; border-radius: 999px; font-size: 14px; line-height: 20px }
+.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px }
+.mcell { border-radius: 8px; padding: 6px 2px; display: grid; text-align: center; font-size: 12px; line-height: 16px }
+.mcell b { font-family: var(--font-num); font-size: 13px; line-height: 18px; font-weight: 500 }
+.mcell.na { background: var(--surface-2); color: var(--muted) }
+@media (max-width: 640px) {
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) }
+  header.top { position: static; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; clip-path: none; padding-block: var(--s4) 0 }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; overflow: visible;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 12px color-mix(in srgb, var(--fg) 8%, transparent) }
+  nav.tabs a { flex-direction: column; justify-content: center; gap: 4px; min-height: 60px; padding: 4px; border: 0; border-radius: var(--r-md); background: transparent; font-size: 12px; line-height: 16px; font-weight: 600 }
+  nav.tabs a .ic { width: 22px; height: 22px; padding: 4px 18px; box-sizing: content-box; border-radius: 999px }
+  nav.tabs a[aria-current="page"] { background: transparent; color: var(--brand) }
+  nav.tabs a[aria-current="page"] .ic { background: var(--brand-soft) }
+  .heat, .heat + .legend { display: none }
+  .heat-cards { display: grid; gap: var(--s4) }
+  .btn { min-height: 44px }
+  .fx i { filter: blur(70px); transform: scale(.6) }
+}
+@media (max-width: 520px) { h1 { font-size: 22px; line-height: 28px } .card { padding: var(--s4) } .grid, .kpis { gap: var(--s5) } }
+@media (prefers-reduced-motion: no-preference) { nav.tabs a, .btn { transition: background-color .15s, color .15s } }
+</style>
+</head>
+<body>
+
+<div class="fx" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand-row">
+      <div class="title">
+        <span class="eyebrow" id="universe">Rekomendasi saham</span>
+        <h1>Saevan's Dashboard</h1>
+        <p class="sub" id="sub"></p>
+      </div>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="stale-msg" id="stale" hidden></div>
+    <nav class="tabs" aria-label="Halaman">
+      <a href="#hari-ini" data-icon="calendar-check">Hari Ini</a>
+      <a href="#portofolio" data-icon="briefcase-business">Portofolio</a>
+      <a href="#kinerja" data-icon="chart-column">Kinerja</a>
+    </nav>
+  </header>
+
+  <main id="view-hari-ini" class="view">
+    <section class="sec">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow" id="buy-eb">Aksi besok</span><h2><span id="buy-h">Beli besok</span> <span class="count" id="buy-n"></span></h2></div>
+        <p class="muted" id="buy-p">Pasang order sebelum bursa buka. Order hanya berlaku untuk hari bursa besok.</p>
+      </div>
+      <div id="buys"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow" id="sell-eb">Aksi besok</span><h2><span id="sell-h">Jual besok</span> <span class="count" id="sell-n"></span></h2></div>
+        <p class="muted" id="sell-p">Jual semua lembar saham ini di harga pembukaan.</p>
+      </div>
+      <div id="sells"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow" id="hold-eb">Tidak perlu aksi</span><h2>Tetap pegang <span class="count" id="hold-n"></span></h2></div>
+        <p class="muted" id="hold-p">Saham yang tetap dipegang. Untung/rugi dihitung dari harga beli.</p>
+      </div>
+      <div class="list" id="holds"></div>
+    </section>
+  </main>
+
+  <main id="view-portofolio" class="view" hidden>
+    <div class="kpis" id="pf-kpis"></div>
+    <section class="sec">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow">Portofolio contoh</span><h2>Isi portofolio</h2></div>
+        <p class="muted" id="pf-note"></p>
+      </div>
+      <div class="list" id="pf-list"></div>
+    </section>
+  </main>
+
+  <main id="view-kinerja" class="view" hidden>
+    <div class="kpis" id="perf-kpis"></div>
+    <section class="card">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow">Riwayat hasil</span><h2>Pertumbuhan portofolio contoh</h2></div>
+        <p class="muted" id="eq-note"></p>
+      </div>
+      <div class="eq" id="eq"></div>
+    </section>
+    <section class="card">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow">Riwayat hasil</span><h2>Untung dan rugi per bulan</h2></div>
+        <p class="muted">Setiap kotak adalah hasil satu bulan: hijau untung, merah rugi. Kolom terakhir adalah total setahun.</p>
+      </div>
+      <div class="heat"><table id="heat"></table></div>
+      <div class="legend" id="legend"></div>
+      <div class="heat-cards" id="heat-cards"></div>
+    </section>
+  </main>
+
+  <footer id="foot"></footer>
+</div>
+
+<script type="application/json" id="icons">{"calendar-check": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"m9 16 2 2 4-4\"/>", "briefcase-business": "<path d=\"M12 12h.01\"/><path d=\"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\"/><path d=\"M22 13a18.15 18.15 0 0 1-20 0\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trending-up": "<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/><polyline points=\"16 7 22 7 22 13\"/>", "trending-down": "<polyline points=\"22 17 13.5 8.5 8.5 13.5 2 7\"/><polyline points=\"16 17 22 17 22 11\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "layers": "<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "crosshair": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>"}</script>
+<script type="application/json" id="data">{"meta": {"universe": "IHSG", "data_until": "2026-12-04", "next_day": "2026-12-07", "start": "2018-01-02", "stale": false, "expected": "2026-12-04", "live": null}, "summary": {"cagr": 0.5594, "mdd": -0.3039, "positive_months": 0.5278, "total_return": 51.6318}, "monthly": [{"month": "2018-01", "ret": 0.1947}, {"month": "2018-02", "ret": 0.055}, {"month": "2018-03", "ret": -0.035}, {"month": "2018-04", "ret": 0.1986}, {"month": "2018-05", "ret": 0.0042}, {"month": "2018-06", "ret": -0.0217}, {"month": "2018-07", "ret": 0.0}, {"month": "2018-08", "ret": 0.0}, {"month": "2018-09", "ret": 0.0}, {"month": "2018-10", "ret": 0.0}, {"month": "2018-11", "ret": 0.0}, {"month": "2018-12", "ret": 0.0784}, {"month": "2019-01", "ret": 0.1964}, {"month": "2019-02", "ret": 0.0608}, {"month": "2019-03", "ret": -0.0532}, {"month": "2019-04", "ret": 0.0091}, {"month": "2019-05", "ret": 0.0135}, {"month": "2019-06", "ret": -0.0229}, {"month": "2019-07", "ret": -0.0102}, {"month": "2019-08", "ret": -0.0182}, {"month": "2019-09", "ret": -0.0502}, {"month": "2019-10", "ret": 0.0026}, {"month": "2019-11", "ret": -0.0718}, {"month": "2019-12", "ret": -0.0079}, {"month": "2020-01", "ret": -0.0576}, {"month": "2020-02", "ret": 0.0}, {"month": "2020-03", "ret": 0.0}, {"month": "2020-04", "ret": 0.0147}, {"month": "2020-05", "ret": -0.0134}, {"month": "2020-06", "ret": -0.0407}, {"month": "2020-07", "ret": 0.2271}, {"month": "2020-08", "ret": 0.2326}, {"month": "2020-09", "ret": -0.1272}, {"month": "2020-10", "ret": 0.0328}, {"month": "2020-11", "ret": -0.0117}, {"month": "2020-12", "ret": 0.4312}, {"month": "2021-01", "ret": 0.1866}, {"month": "2021-02", "ret": 0.1769}, {"month": "2021-03", "ret": 0.0545}, {"month": "2021-04", "ret": 0.4154}, {"month": "2021-05", "ret": 0.1307}, {"month": "2021-06", "ret": 0.2419}, {"month": "2021-07", "ret": 0.236}, {"month": "2021-08", "ret": -0.0416}, {"month": "2021-09", "ret": 0.022}, {"month": "2021-10", "ret": -0.0001}, {"month": "2021-11", "ret": 0.0606}, {"month": "2021-12", "ret": 0.1276}, {"month": "2022-01", "ret": 0.0321}, {"month": "2022-02", "ret": 0.1353}, {"month": "2022-03", "ret": 0.1497}, {"month": "2022-04", "ret": -0.0886}, {"month": "2022-05", "ret": 0.1342}, {"month": "2022-06", "ret": -0.1019}, {"month": "2022-07", "ret": 0.1832}, {"month": "2022-08", "ret": -0.0434}, {"month": "2022-09", "ret": 0.1104}, {"month": "2022-10", "ret": 0.0068}, {"month": "2022-11", "ret": -0.0891}, {"month": "2022-12", "ret": -0.0476}, {"month": "2023-01", "ret": -0.031}, {"month": "2023-02", "ret": -0.0134}, {"month": "2023-03", "ret": -0.0204}, {"month": "2023-04", "ret": 0.0111}, {"month": "2023-05", "ret": -0.0373}, {"month": "2023-06", "ret": 0.0352}, {"month": "2023-07", "ret": 0.0994}, {"month": "2023-08", "ret": -0.0023}, {"month": "2023-09", "ret": 0.1668}, {"month": "2023-10", "ret": -0.0814}, {"month": "2023-11", "ret": -0.0477}, {"month": "2023-12", "ret": -0.0407}, {"month": "2024-01", "ret": -0.049}, {"month": "2024-02", "ret": 0.0324}, {"month": "2024-03", "ret": 0.0117}, {"month": "2024-04", "ret": 0.0826}, {"month": "2024-05", "ret": 0.062}, {"month": "2024-06", "ret": 0.0183}, {"month": "2024-07", "ret": 0.0555}, {"month": "2024-08", "ret": -0.0189}, {"month": "2024-09", "ret": -0.0562}, {"month": "2024-10", "ret": 0.1856}, {"month": "2024-11", "ret": -0.0689}, {"month": "2024-12", "ret": 0.0184}, {"month": "2025-01", "ret": 0.1377}, {"month": "2025-02", "ret": -0.0212}, {"month": "2025-03", "ret": 0.0}, {"month": "2025-04", "ret": 0.0}, {"month": "2025-05", "ret": 0.0866}, {"month": "2025-06", "ret": 0.0465}, {"month": "2025-07", "ret": 0.0929}, {"month": "2025-08", "ret": 0.122}, {"month": "2025-09", "ret": 0.1828}, {"month": "2025-10", "ret": -0.0458}, {"month": "2025-11", "ret": 0.1061}, {"month": "2025-12", "ret": 0.247}, {"month": "2026-01", "ret": 0.0642}, {"month": "2026-02", "ret": -0.0164}, {"month": "2026-03", "ret": -0.0901}, {"month": "2026-04", "ret": 0.0517}, {"month": "2026-05", "ret": -0.0271}, {"month": "2026-06", "ret": 0.0146}, {"month": "2026-07", "ret": 0.0255}, {"month": "2026-08", "ret": 0.0447}, {"month": "2026-09", "ret": -0.0056}, {"month": "2026-10", "ret": -0.0027}, {"month": "2026-11", "ret": -0.0002}, {"month": "2026-12", "ret": -0.0023}], "curve": [["2018-01-01", 0.0], ["2018-01-05", 0.0052], ["2018-01-12", 0.0482], ["2018-01-19", 0.1323], ["2018-01-26", 0.2166], ["2018-02-02", 0.222], ["2018-02-09", 0.1182], ["2018-02-16", 0.1581], ["2018-02-23", 0.1902], ["2018-03-02", 0.272], ["2018-03-09", 0.2502], ["2018-03-16", 0.2062], ["2018-03-23", 0.1962], ["2018-03-30", 0.2163], ["2018-04-06", 0.2194], ["2018-04-13", 0.2402], ["2018-04-20", 0.2977], ["2018-04-27", 0.4774], ["2018-05-04", 0.4627], ["2018-05-11", 0.4602], ["2018-05-18", 0.4602], ["2018-05-25", 0.4602], ["2018-06-01", 0.4641], ["2018-06-08", 0.4475], ["2018-06-15", 0.4475], ["2018-06-22", 0.4323], ["2018-06-29", 0.4323], ["2018-07-06", 0.4323], ["2018-07-13", 0.4323], ["2018-07-20", 0.4323], ["2018-07-27", 0.4323], ["2018-08-03", 0.4323], ["2018-08-10", 0.4323], ["2018-08-17", 0.4323], ["2018-08-24", 0.4323], ["2018-08-31", 0.4323], ["2018-09-07", 0.4323], ["2018-09-14", 0.4323], ["2018-09-21", 0.4323], ["2018-09-28", 0.4323], ["2018-10-05", 0.4323], ["2018-10-12", 0.4323], ["2018-10-19", 0.4323], ["2018-10-26", 0.4323], ["2018-11-02", 0.4323], ["2018-11-09", 0.4323], ["2018-11-16", 0.4323], ["2018-11-23", 0.4323], ["2018-11-30", 0.4323], ["2018-12-07", 0.4323], ["2018-12-14", 0.438], ["2018-12-21", 0.4963], ["2018-12-28", 0.5447], ["2019-01-04", 0.4948], ["2019-01-11", 0.5441], ["2019-01-18", 0.5653], ["2019-01-25", 0.74], ["2019-02-01", 0.8406], ["2019-02-08", 0.8397], ["2019-02-15", 0.8033], ["2019-02-22", 0.9236], ["2019-03-01", 0.9823], ["2019-03-08", 1.0083], ["2019-03-15", 0.956], ["2019-03-22", 0.9282], ["2019-03-29", 0.8561], ["2019-04-05", 0.8042], ["2019-04-12", 0.8227], ["2019-04-19", 0.8133], ["2019-04-26", 0.8279], ["2019-05-03", 0.8878], ["2019-05-10", 0.9567], ["2019-05-17", 0.842], ["2019-05-24", 0.8604], ["2019-05-31", 0.8983], ["2019-06-07", 0.8983], ["2019-06-14", 0.8911], ["2019-06-21", 0.8549], ["2019-06-28", 0.8549], ["2019-07-05", 0.8549], ["2019-07-12", 0.8549], ["2019-07-19", 0.8549], ["2019-07-26", 0.8549], ["2019-08-02", 0.8156], ["2019-08-09", 0.8106], ["2019-08-16", 0.8163], ["2019-08-23", 0.8609], ["2019-08-30", 0.8025], ["2019-09-06", 0.8137], ["2019-09-13", 0.7798], ["2019-09-20", 0.7679], ["2019-09-27", 0.7294], ["2019-10-04", 0.7014], ["2019-10-11", 0.7496], ["2019-10-18", 0.7289], ["2019-10-25", 0.7114], ["2019-11-01", 0.6744], ["2019-11-08", 0.6802], ["2019-11-15", 0.6344], ["2019-11-22", 0.6374], ["2019-11-29", 0.5931], ["2019-12-06", 0.6599], ["2019-12-13", 0.6207], ["2019-12-20", 0.6655], ["2019-12-27", 0.543], ["2020-01-03", 0.5636], ["2020-01-10", 0.5203], ["2020-01-17", 0.5147], ["2020-01-24", 0.5261], ["2020-01-31", 0.4894], ["2020-02-07", 0.4894], ["2020-02-14", 0.4894], ["2020-02-21", 0.4894], ["2020-02-28", 0.4894], ["2020-03-06", 0.4894], ["2020-03-13", 0.4894], ["2020-03-20", 0.4894], ["2020-03-27", 0.4894], ["2020-04-03", 0.4894], ["2020-04-10", 0.4894], ["2020-04-17", 0.4894], ["2020-04-24", 0.4751], ["2020-05-01", 0.5113], ["2020-05-08", 0.4828], ["2020-05-15", 0.4946], ["2020-05-22", 0.4843], ["2020-05-29", 0.491], ["2020-06-05", 0.4822], ["2020-06-12", 0.4403], ["2020-06-19", 0.4394], ["2020-06-26", 0.4352], ["2020-07-03", 0.4253], ["2020-07-10", 0.474], ["2020-07-17", 0.4987], ["2020-07-24", 0.6787], ["2020-07-31", 0.7551], ["2020-08-07", 0.9933], ["2020-08-14", 0.9849], ["2020-08-21", 1.0272], ["2020-08-28", 1.2238], ["2020-09-04", 1.1502], ["2020-09-11", 1.0143], ["2020-09-18", 1.0217], ["2020-09-25", 0.9469], ["2020-10-02", 0.8651], ["2020-10-09", 0.8634], ["2020-10-16", 1.0177], ["2020-10-23", 0.8919], ["2020-10-30", 0.9501], ["2020-11-06", 0.9809], ["2020-11-13", 0.9435], ["2020-11-20", 0.9751], ["2020-11-27", 1.011], ["2020-12-04", 1.0812], ["2020-12-11", 1.3535], ["2020-12-18", 1.799], ["2020-12-25", 1.825], ["2021-01-01", 1.7584], ["2021-01-08", 2.2182], ["2021-01-15", 2.9501], ["2021-01-22", 2.6788], ["2021-01-29", 2.2732], ["2021-02-05", 2.4112], ["2021-02-12", 2.5032], ["2021-02-19", 2.6995], ["2021-02-26", 2.8522], ["2021-03-05", 3.7141], ["2021-03-12", 3.8162], ["2021-03-19", 3.4348], ["2021-03-26", 3.1095], ["2021-04-02", 3.1674], ["2021-04-09", 3.9921], ["2021-04-16", 4.6432], ["2021-04-23", 4.7215], ["2021-04-30", 4.7495], ["2021-05-07", 4.8195], ["2021-05-14", 4.7773], ["2021-05-21", 5.3232], ["2021-05-28", 5.5673], ["2021-06-04", 6.0714], ["2021-06-11", 6.5085], ["2021-06-18", 6.5119], ["2021-06-25", 7.303], ["2021-07-02", 7.2558], ["2021-07-09", 8.1411], ["2021-07-16", 8.1699], ["2021-07-23", 8.4803], ["2021-07-30", 8.9789], ["2021-08-06", 9.7836], ["2021-08-13", 9.2728], ["2021-08-20", 9.0206], ["2021-08-27", 8.4634], ["2021-09-03", 8.2357], ["2021-09-10", 8.3965], ["2021-09-17", 8.5347], ["2021-09-24", 9.1423], ["2021-10-01", 8.5594], ["2021-10-08", 8.3332], ["2021-10-15", 8.2403], ["2021-10-22", 8.7207], ["2021-10-29", 8.773], ["2021-11-05", 9.063], ["2021-11-12", 9.3656], ["2021-11-19", 10.3227], ["2021-11-26", 9.5499], ["2021-12-03", 9.2982], ["2021-12-10", 10.8587], ["2021-12-17", 10.9614], ["2021-12-24", 11.1128], ["2021-12-31", 10.6884], ["2022-01-07", 10.0191], ["2022-01-14", 10.1523], ["2022-01-21", 10.9662], ["2022-01-28", 11.2126], ["2022-02-04", 11.5147], ["2022-02-11", 11.3362], ["2022-02-18", 12.3238], ["2022-02-25", 12.6961], ["2022-03-04", 12.8303], ["2022-03-11", 13.7763], ["2022-03-18", 14.1998], ["2022-03-25", 14.3656], ["2022-04-01", 14.8362], ["2022-04-08", 15.2339], ["2022-04-15", 15.1193], ["2022-04-22", 14.0637], ["2022-04-29", 13.3509], ["2022-05-13", 14.3366], ["2022-05-20", 14.5563], ["2022-05-27", 14.9329], ["2022-06-03", 15.5292], ["2022-06-10", 14.8698], ["2022-06-17", 14.4412], ["2022-06-24", 14.1943], ["2022-07-01", 13.4679], ["2022-07-08", 13.4168], ["2022-07-15", 13.9666], ["2022-07-22", 15.5648], ["2022-07-29", 16.2949], ["2022-08-05", 16.5314], ["2022-08-12", 17.2147], ["2022-08-19", 15.8678], ["2022-08-26", 15.6971], ["2022-09-02", 15.6798], ["2022-09-09", 16.7175], ["2022-09-16", 17.4612], ["2022-09-23", 17.1489], ["2022-09-30", 17.3709], ["2022-10-07", 18.1438], ["2022-10-14", 17.8024], ["2022-10-21", 18.444], ["2022-10-28", 17.7567], ["2022-11-04", 16.6059], ["2022-11-11", 16.46], ["2022-11-18", 16.0195], ["2022-11-25", 15.6815], ["2022-12-02", 15.5793], ["2022-12-09", 14.844], ["2022-12-16", 14.831], ["2022-12-23", 14.7812], ["2022-12-30", 15.0446], ["2023-01-06", 14.6113], ["2023-01-13", 14.6113], ["2023-01-20", 14.6113], ["2023-01-27", 14.6109], ["2023-02-03", 14.8556], ["2023-02-10", 14.9467], ["2023-02-17", 14.5478], ["2023-02-24", 14.5067], ["2023-03-03", 13.9819], ["2023-03-10", 13.583], ["2023-03-17", 13.7733], ["2023-03-24", 14.1508], ["2023-03-31", 14.025], ["2023-04-07", 13.9573], ["2023-04-14", 13.8806], ["2023-04-21", 13.8937], ["2023-04-28", 14.1915], ["2023-05-05", 14.1843], ["2023-05-12", 14.3864], ["2023-05-19", 13.5873], ["2023-05-26", 13.6851], ["2023-06-02", 13.6246], ["2023-06-09", 13.9729], ["2023-06-16", 13.8648], ["2023-06-23", 14.2378], ["2023-06-30", 14.1398], ["2023-07-07", 14.4039], ["2023-07-14", 14.6206], ["2023-07-21", 14.9857], ["2023-07-28", 15.61], ["2023-08-04", 15.2411], ["2023-08-11", 16.1685], ["2023-08-18", 15.3899], ["2023-08-25", 15.3105], ["2023-09-01", 15.6683], ["2023-09-08", 15.6593], ["2023-09-15", 16.3986], ["2023-09-22", 17.6428], ["2023-09-29", 18.3753], ["2023-10-06", 16.879], ["2023-10-13", 17.2191], ["2023-10-20", 16.4393], ["2023-10-27", 17.1053], ["2023-11-03", 16.8149], ["2023-11-10", 16.4992], ["2023-11-17", 16.4137], ["2023-11-24", 16.4463], ["2023-12-01", 15.7902], ["2023-12-08", 15.7089], ["2023-12-15", 15.7064], ["2023-12-22", 15.2793], ["2023-12-29", 15.2597], ["2024-01-05", 15.0184], ["2024-01-12", 15.3983], ["2024-01-19", 14.874], ["2024-01-26", 15.2284], ["2024-02-02", 14.5189], ["2024-02-09", 14.3453], ["2024-02-16", 14.1495], ["2024-02-23", 14.6654], ["2024-03-01", 15.0639], ["2024-03-08", 15.0377], ["2024-03-15", 15.0162], ["2024-03-22", 14.8645], ["2024-03-29", 15.1524], ["2024-04-05", 15.2573], ["2024-04-19", 15.6369], ["2024-04-26", 16.2196], ["2024-05-03", 16.7322], ["2024-05-10", 16.7058], ["2024-05-17", 17.9561], ["2024-05-24", 18.0083], ["2024-05-31", 17.5704], ["2024-06-07", 17.4584], ["2024-06-14", 17.6224], ["2024-06-21", 17.8134], ["2024-06-28", 17.9105], ["2024-07-05", 18.2201], ["2024-07-12", 18.2175], ["2024-07-19", 18.2991], ["2024-07-26", 18.8193], ["2024-08-02", 19.192], ["2024-08-09", 18.8423], ["2024-08-16", 19.0833], ["2024-08-23", 19.3855], ["2024-08-30", 18.5837], ["2024-09-06", 17.7864], ["2024-09-13", 17.9149], ["2024-09-20", 17.4389], ["2024-09-27", 17.5998], ["2024-10-04", 17.2008], ["2024-10-11", 17.2682], ["2024-10-18", 19.1842], ["2024-10-25", 20.2197], ["2024-11-01", 20.5554], ["2024-11-08", 19.8836], ["2024-11-15", 19.3455], ["2024-11-22", 19.5851], ["2024-11-29", 19.4038], ["2024-12-06", 19.9947], ["2024-12-13", 20.3183], ["2024-12-20", 19.6781], ["2024-12-27", 19.8542], ["2025-01-03", 20.0677], ["2025-01-10", 20.9764], ["2025-01-17", 21.5725], ["2025-01-24", 22.4877], ["2025-01-31", 22.6403], ["2025-02-07", 22.2129], ["2025-02-14", 22.1397], ["2025-02-21", 22.1397], ["2025-02-28", 22.1397], ["2025-03-07", 22.1397], ["2025-03-14", 22.1397], ["2025-03-21", 22.1397], ["2025-03-28", 22.1397], ["2025-04-11", 22.1397], ["2025-04-18", 22.1397], ["2025-04-25", 22.1397], ["2025-05-02", 22.3439], ["2025-05-09", 23.1102], ["2025-05-16", 23.899], ["2025-05-23", 23.246], ["2025-05-30", 24.1425], ["2025-06-06", 24.6211], ["2025-06-13", 26.0692], ["2025-06-20", 25.4361], ["2025-06-27", 25.9801], ["2025-07-04", 24.676], ["2025-07-11", 25.069], ["2025-07-18", 26.0461], ["2025-07-25", 27.3589], ["2025-08-01", 28.5403], ["2025-08-08", 28.6694], ["2025-08-15", 28.917], ["2025-08-22", 29.08], ["2025-08-29", 31.2647], ["2025-09-05", 30.9167], ["2025-09-12", 30.688], ["2025-09-19", 31.6654], ["2025-09-26", 37.8556], ["2025-10-03", 37.7629], ["2025-10-10", 37.9185], ["2025-10-17", 36.9833], ["2025-10-24", 36.6449], ["2025-10-31", 35.4162], ["2025-11-07", 35.2249], ["2025-11-14", 35.7734], ["2025-11-21", 36.564], ["2025-11-28", 39.279], ["2025-12-05", 47.496], ["2025-12-12", 50.3686], ["2025-12-19", 48.7306], ["2025-12-26", 48.3214], ["2026-01-02", 51.6788], ["2026-01-09", 56.1995], ["2026-01-16", 55.4534], ["2026-01-23", 55.9921], ["2026-01-30", 52.4522], ["2026-02-06", 51.0627], ["2026-02-13", 51.3777], ["2026-02-20", 52.9422], ["2026-02-27", 51.5739], ["2026-03-06", 49.2917], ["2026-03-13", 46.8179], ["2026-03-20", 46.8387], ["2026-03-27", 46.8387], ["2026-04-03", 46.8387], ["2026-04-10", 46.8387], ["2026-04-17", 46.7239], ["2026-04-24", 46.8565], ["2026-05-01", 49.3136], ["2026-05-08", 49.0043], ["2026-05-15", 48.739], ["2026-05-22", 48.0151], ["2026-05-29", 47.9526], ["2026-06-05", 47.8702], ["2026-06-12", 47.8702], ["2026-06-19", 47.8702], ["2026-06-26", 47.8702], ["2026-07-03", 50.1953], ["2026-07-10", 49.3981], ["2026-07-17", 49.3981], ["2026-07-24", 49.3977], ["2026-07-31", 49.9364], ["2026-08-07", 51.3601], ["2026-08-14", 52.2239], ["2026-08-21", 51.662], ["2026-08-28", 51.0521], ["2026-09-04", 51.8698], ["2026-09-11", 53.1861], ["2026-09-18", 52.6252], ["2026-09-25", 52.347], ["2026-10-02", 51.9187], ["2026-10-09", 51.8706], ["2026-10-16", 51.8749], ["2026-10-23", 51.8921], ["2026-10-30", 51.7673], ["2026-11-06", 51.7544], ["2026-11-13", 51.7544], ["2026-11-20", 51.7544], ["2026-11-27", 51.7544], ["2026-12-04", 51.6318]], "yearly": [{"year": 2018, "ret": 0.5447, "partial": false}, {"year": 2019, "ret": 0.0232, "partial": false}, {"year": 2020, "ret": 0.7453, "partial": false}, {"year": 2021, "ret": 3.2374, "partial": false}, {"year": 2022, "ret": 0.3727, "partial": false}, {"year": 2023, "ret": 0.0134, "partial": false}, {"year": 2024, "ret": 0.2779, "partial": false}, {"year": 2025, "ret": 1.4173, "partial": false}, {"year": 2026, "ret": 0.0478, "partial": true}], "portfolio": {"cash_share": 0.9579, "positions": [{"ticker": "NASI", "since": "2026-12-03", "buy_price": 212.0, "gain": -0.1085, "weight": 0.0149, "stop": null, "sell_on": null}, {"ticker": "SSMS", "since": "2026-12-03", "buy_price": 1050.0, "gain": -0.0381, "weight": 0.0146, "stop": null, "sell_on": null}, {"ticker": "DKHH", "since": "2026-12-02", "buy_price": 109.0, "gain": 0.0459, "weight": 0.0126, "stop": null, "sell_on": null}]}, "buys": [], "sells": []}</script>
+<script>
+(function () {
+  const ICONS = JSON.parse(document.getElementById('icons').textContent);
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const I = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+  document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', I(el.dataset.icon)));
+  const $ = id => document.getElementById(id);
+  const nf = (d = 0) => new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (x, d = 1, sign = true) => x == null ? '–' : (sign && x > 0 ? '+' : '') + nf(d).format(x * 100) + '%';
+  const price = x => 'Rp' + nf(0).format(x);
+  const dt = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dtl = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const mono = t => `<span class="mono">${t.slice(0, 2)}</span>`;
+  const m = D.meta, pf = D.portfolio, s = D.summary;
+  $('universe').textContent = m.universe === 'IHSG' ? 'Rekomendasi saham IHSG' : 'Rekomendasi saham ' + (m.universe || 'Kompas100');
+
+  const L = m.live && m.live.active ? m.live : null;
+  $('sub').textContent = L ? `Sesi ${dtl(m.next_day)} · diperbarui ${L.updated} WIB` : `Untuk ${dtl(m.next_day)} · data sampai ${dtl(m.data_until)}`;
+  $('status').innerHTML = I(m.stale ? 'circle-alert' : 'clock') + (m.stale ? `Data ${dt(m.expected)} belum tersedia`
+    : L ? (L.closed ? 'Bursa sudah tutup · data final pukul 17:00 WIB' : 'Bursa buka · harga tertunda ±10 menit') : `Data per ${dt(m.data_until)}, 17:00 WIB`);
+  if (L && !m.stale) $('status').classList.add('live');
+  if (m.stale) {
+    $('status').classList.add('stale');
+    $('stale').hidden = false;
+    $('stale').innerHTML = I('circle-alert') + `<span><b>Data hari bursa ${dtl(m.expected)} belum masuk.</b> Rekomendasi di bawah masih dari data ${dtl(m.data_until)}. Halaman ini dicoba diperbarui lagi pukul 18:00 dan 19:00 WIB.</span>`;
+  }
+
+  // Hari Ini: buy cards, sizes as a share of capital only
+  const copyText = b => (b.at_open ? `Beli ${b.ticker} di harga pembukaan besok. ` : `Beli ${b.ticker}: order otomatis beli jika harga naik ke ${price(b.price)} (berlaku besok saja). `) +
+    (b.skip_above != null ? `Lewati jika harga pembukaan di atas ${price(b.skip_above)}. ` : '') + `Pakai ${pct(b.alloc, 0, false)} dari total modal.`;
+  if (L) {
+    $('buy-eb').textContent = 'Aksi hari ini'; $('buy-h').textContent = 'Beli hari ini';
+    $('buy-p').textContent = 'Status order hari ini, dicek setiap jam selama bursa buka. Saham yang sudah terbeli langsung masuk ke portofolio.';
+    $('sell-eb').textContent = 'Aksi hari ini'; $('sell-h').textContent = 'Jual hari ini';
+    $('sell-p').textContent = 'Status penjualan hari ini.';
+  }
+  const buyBadge = b => !L ? '' : ({
+    filled: `<span class="badge ok">${I('check')}Sudah terbeli di ${price(b.fill)}</span>`,
+    waiting: `<span class="badge wait">${I('clock')}Menunggu · harga belum naik ke ${price(b.price)}</span>`,
+    expired: `<span class="badge no">${I('ban')}Tidak terisi hari ini</span>`,
+    skipped: `<span class="badge no">${I('ban')}Batal · harga pembukaan ${price(b.open)} di atas ${price(b.skip_above)}</span>`,
+    pending: `<span class="badge no">${I('clock')}Belum ada transaksi hari ini</span>`,
+  })[b.status] || '';
+  $('buy-n').textContent = D.buys.length;
+  $('buys').innerHTML = !D.buys.length ? empty('🙌', L ? 'Tidak ada saham yang dibeli hari ini.' : 'Tidak ada saham yang perlu dibeli besok.', 'Rekomendasi baru muncul setelah data hari bursa berikutnya masuk.')
+    : '<div class="grid">' + D.buys.map((b, k) =>
+      `<article class="card"><div class="buy-head">${mono(b.ticker)}<div class="t"><span class="eyebrow">${b.at_open ? 'Beli · harga pembukaan' : 'Beli · order otomatis'}</span><b>${b.ticker}</b></div></div>` + buyBadge(b) +
+      '<ul class="steps">' +
+      (b.at_open ? `<li><span class="dot">${I('crosshair')}</span><span>Beli di <b>harga pembukaan</b> ${L ? 'hari ini' : 'besok'}<br><span class="sub">Harga penutupan ${L ? 'kemarin' : 'hari ini'} ${price(b.price)}</span></span></li>`
+        : `<li><span class="dot">${I('crosshair')}</span><span>Beli jika harga naik ke <b class="price">${price(b.price)}</b><br><span class="sub">Berlaku ${L ? 'hari ini' : 'besok'} saja</span></span></li>`) +
+      (b.skip_above != null ? `<li><span class="dot warn">${I('ban')}</span><span>Lewati jika harga pembukaan di atas <b class="price">${price(b.skip_above)}</b></span></li>` : '') +
+      `<li><span class="dot">${I('layers')}</span><span>Pakai <b class="price">${pct(b.alloc, 0, false)} dari total modal</b><br><span class="sub">Bulatkan ke bawah ke jumlah lot terdekat (1 lot = 100 lembar)</span></span></li>` +
+      `</ul><div class="actions"><button type="button" class="btn" data-copy="${k}">${I('copy')}<span>Salin instruksi</span></button></div></article>`).join('') + '</div>';
+  $('buys').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-copy]'); if (!btn) return;
+    const label = btn.querySelector('span');
+    try { await navigator.clipboard.writeText(copyText(D.buys[+btn.dataset.copy])); btn.classList.add('done'); label.textContent = 'Tersalin'; }
+    catch (err) { label.textContent = 'Tidak bisa menyalin, catat manual'; }
+    setTimeout(() => { btn.classList.remove('done'); label.textContent = 'Salin instruksi'; }, 2500);
+  });
+
+  function empty(emoji, title, sub) {
+    return `<div class="empty"><div class="wire"><i></i><i></i><i></i><span class="em">${emoji}</span></div><p><b>${title}</b></p><p class="muted small">${sub}</p></div>`;
+  }
+  const sellBadge = x => !L ? '' : ({
+    sold_open: `<span class="badge ok">${I('check')}Terjual di harga pembukaan ${price(x.price)}</span>`,
+    sold_close: `<span class="badge ok">${I('check')}Terjual di harga penutupan ${price(x.price)}</span>`,
+    sold_tp: `<span class="badge ok">${I('check')}Target tercapai · terjual di ${price(x.price)}</span>`,
+    at_close: `<span class="badge wait">${I('clock')}Dijual di harga penutupan hari ini</span>`,
+    stopped: `<span class="badge bad">${I('check')}Kena stop-loss · terjual di ${price(x.price)}</span>`,
+    pending: `<span class="badge no">${I('clock')}Belum ada transaksi hari ini</span>`,
+  })[x.status] || '';
+  const sellTickers = D.sells.map(x => x.ticker);
+  $('sell-n').textContent = D.sells.length;
+  $('sells').innerHTML = D.sells.length ? '<div class="grid">' + D.sells.map(x =>
+    `<article class="card"><div class="buy-head"><div class="box sell"><span>${I('banknote')}</span></div><div class="t"><span class="eyebrow down">${x.status === 'stopped' ? 'Jual · stop-loss' : (x.status === 'sold_tp' ? 'Jual · target profit' : 'Jual · harga pembukaan')}</span><b>${x.ticker}</b></div></div>` + sellBadge(x) +
+    `<ul class="steps"><li><span class="dot bad">${I('banknote')}</span><span>${x.status === 'stopped' ? `Terjual otomatis karena harga turun ke ${price(x.stop)}` : (x.status === 'sold_tp' ? `Terjual otomatis karena harga mencapai target ${price(x.tp)}` : `Jual semua lembar ${x.ticker} di harga pembukaan ${L ? 'hari ini' : 'besok'}`)}</span></li></ul></article>`).join('') + '</div>'
+    : empty('✅', L ? 'Tidak ada saham yang dijual hari ini.' : 'Tidak ada saham yang perlu dijual besok.', 'Semua saham di portofolio tetap dipegang.');
+
+  const since = p => (p.new ? 'baru dibeli hari ini' : `dipegang sejak ${dt(p.since)}`) +
+    (p.stop != null ? `<br>Jual otomatis jika harga turun ke <b class="price">${price(p.stop)}</b>` : '') +
+    (p.sell_on ? `<br>Jual di harga pembukaan ${dt(p.sell_on)}` : '');
+  const holds = pf.positions.filter(p => !sellTickers.includes(p.ticker));
+  $('hold-n').textContent = holds.length;
+  if (holds.some(p => p.stop != null)) {
+    $('hold-eb').textContent = 'Pasang stop-loss';
+    $('hold-p').textContent = 'Pasang order jual otomatis (stop-loss) di harga yang tertera, berlaku setiap hari selama saham dipegang. Untung/rugi dihitung dari harga beli.';
+  }
+  $('holds').innerHTML = holds.map(p => `<div class="row">${mono(p.ticker)}<span class="t"><b>${p.ticker}${p.new ? '<span class="tag">baru</span>' : ''}</b><span class="muted small">${since(p)}</span></span>` +
+    `<span class="val ${p.gain >= 0 ? 'up' : 'down'}">${pct(p.gain, 0)}</span></div>`).join('') || '<div class="row"><span></span><span class="muted">Belum ada saham yang dipegang.</span><span></span></div>';
+
+  // Portofolio
+  const kpi = (icon, label, val, note, cls = '') => `<div class="card kpi"><div class="box"><span>${I(icon)}</span></div><div class="t"><span>${label}</span><b class="${cls}">${val}</b><small>${note}</small></div></div>`;
+  $('pf-kpis').innerHTML = kpi('trending-up', 'Hasil sejak awal', pct(s.total_return, 0), `sejak ${dt(m.start)}`, s.total_return >= 0 ? 'up' : 'down') +
+    kpi('banknote', 'Uang tunai', pct(pf.cash_share, 0, false), 'belum diinvestasikan') + kpi('layers', 'Jumlah saham', String(pf.positions.length), 'maksimal 10 saham');
+  $('pf-note').textContent = 'Portofolio contoh mengikuti semua rekomendasi di halaman ini sejak ' + dt(m.start) + ', sudah termasuk biaya transaksi. Porsi dihitung dari total portofolio.' +
+    (L ? ` Untung/rugi memakai harga terakhir pukul ${L.updated} WIB (tertunda ±10 menit). Hasil sejak awal dan tab Kinerja memakai harga penutupan resmi kemarin.` : '');
+  $('pf-list').innerHTML = pf.positions.map(p => `<div class="row">${mono(p.ticker)}<span class="t"><b>${p.ticker}${p.new ? '<span class="tag">baru</span>' : ''}</b>` +
+    `<span class="muted small">${pct(p.weight, 0, false)} dari portofolio · dibeli ${p.new ? 'hari ini' : dt(p.since)} di ${price(p.buy_price)}${p.selling ? ' · dijual hari ini' : ''}</span><span class="bar"><i style="width:${(p.weight * 100).toFixed(1)}%"></i></span></span>` +
+    `<span class="val ${p.gain >= 0 ? 'up' : 'down'}">${pct(p.gain, 0)}</span></div>`).join('');
+
+  // Kinerja
+  $('perf-kpis').innerHTML = kpi('trending-up', 'Rata-rata per tahun', pct(s.cagr), `${dt(m.start)} – ${dt(m.data_until)}`, 'up') +
+    kpi('trending-down', 'Penurunan terbesar', pct(s.mdd, 0), 'dari titik tertinggi', 'down') +
+    kpi('calendar-check', 'Bulan untung', pct(s.positive_months, 0, false), `dari ${D.monthly.length} bulan`);
+  // Equity curve: % since the start on a log scale (equal heights = equal % moves), weekly points, hover / touch tooltip
+  $('eq-note').textContent = `Hasil portofolio contoh sejak ${dt(m.start)}, sudah termasuk biaya. Garis naik berarti portofolio bertambah. ` +
+    'Skala tegak dibuat proporsional: naik 2 kali lipat terlihat sama tinggi kapan pun terjadinya. Sentuh atau arahkan ke garis untuk melihat angkanya.';
+  function drawEquity() {
+    const box = $('eq'), C = D.curve || []; if (!C.length || !box.clientWidth) return;   // drawn when the Kinerja view is visible
+    const W = Math.max(280, box.clientWidth), H = W < 520 ? 230 : 290, pl = W < 520 ? 52 : 60, pr = 16, pt = 14, pb = 28;
+    const t = C.map(c => new Date(c[0] + 'T00:00:00').getTime()), v = C.map(c => Math.log(1 + c[1]));
+    const t0 = t[0], t1 = t[t.length - 1], lo = Math.min(...v, 0), hi = Math.max(...v, 0);
+    const X = x => pl + (x - t0) / (t1 - t0) * (W - pl - pr), Y = y => pt + (hi - y) / (hi - lo || 1) * (H - pt - pb);
+    const mults = [0.1, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200];
+    let ticks = mults.filter(k => Math.log(k) >= lo - 1e-9 && Math.log(k) <= hi + 1e-9);
+    while (ticks.length > 6) ticks = ticks.filter((_, i) => i % 2 === 0 || ticks[i] === 1);
+    const yr0 = new Date(t0).getFullYear() + 1, yr1 = new Date(t1).getFullYear(), step = (yr1 - yr0) > 6 && W < 520 ? 2 : 1;
+    let g = '';
+    ticks.forEach(k => { const y = Y(Math.log(k)).toFixed(1); g += `<line class="${k === 1 ? 'base-l' : 'grid-l'}" x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}"/><text class="ax" x="${pl - 8}" y="${y}" dy="4" text-anchor="end">${pct(k - 1, 0)}</text>`; });
+    for (let yr = yr0; yr <= yr1; yr += step) { const x = X(new Date(yr + '-01-01T00:00:00').getTime()).toFixed(1); g += `<text class="ax" x="${x}" y="${H - 8}" text-anchor="middle">${yr}</text>`; }
+    const pts = t.map((x, i) => `${X(x).toFixed(1)},${Y(v[i]).toFixed(1)}`);
+    const last = C[C.length - 1][1];
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pertumbuhan portofolio contoh sejak ${dt(m.start)}: ${pct(last, 0)}">${g}` +
+      `<path class="area" d="M${X(t0).toFixed(1)},${Y(0).toFixed(1)}L${pts.join('L')}L${X(t1).toFixed(1)},${Y(0).toFixed(1)}Z"/>` +
+      `<path class="line" d="M${pts.join('L')}"/><line class="xh" y1="${pt}" y2="${H - pb}" hidden/><circle class="dot" r="4.5" hidden/>` +
+      `<rect x="${pl}" y="0" width="${W - pl - pr}" height="${H}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+    const svg = box.querySelector('svg'), xh = svg.querySelector('.xh'), dot = svg.querySelector('.dot'), tip = box.querySelector('.tip');
+    const move = e => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, tx = t0 + (x - pl) / (W - pl - pr) * (t1 - t0);
+      let i = 0, best = Infinity; t.forEach((q, k) => { const d = Math.abs(q - tx); if (d < best) { best = d; i = k; } });
+      const px = X(t[i]), py = Y(v[i]);
+      xh.setAttribute('x1', px); xh.setAttribute('x2', px); xh.hidden = false; dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.hidden = false;
+      tip.innerHTML = `${dt(C[i][0])}<br><b class="${C[i][1] >= 0 ? 'up' : 'down'}">${pct(C[i][1], 0)}</b>`; tip.hidden = false;
+      const left = px * r.width / W, w = tip.offsetWidth; tip.style.left = Math.min(Math.max(0, left - w / 2), r.width - w) + 'px';
+    };
+    const leave = () => { xh.hidden = true; dot.hidden = true; tip.hidden = true; };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+  }
+  let eqT; window.addEventListener('resize', () => { clearTimeout(eqT); eqT = setTimeout(drawEquity, 150); });
+
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const byMonth = Object.fromEntries(D.monthly.map(x => [x.month, x.ret]));
+  const shade = r => {
+    const p = Math.min(Math.abs(r) / .25, 1) * 82 + 10, c = r >= 0 ? 'var(--up)' : 'var(--down)';
+    return `background:color-mix(in srgb, ${c} ${p.toFixed(0)}%, var(--surface));color:${p > 52 ? 'var(--on-strong)' : 'var(--fg)'}`;
+  };
+  $('heat').innerHTML = '<thead><tr><th></th>' + months.map(x => `<th>${x}</th>`).join('') + '<th class="gap"></th><th>Setahun</th></tr></thead><tbody>' +
+    D.yearly.map(y => '<tr><th class="row-h">' + y.year + '</th>' + months.map((_, i) => {
+      const r = byMonth[`${y.year}-${String(i + 1).padStart(2, '0')}`];
+      return r == null ? '<td class="na">·</td>' : `<td style="${shade(r)}" title="${months[i]} ${y.year}: ${pct(r)}">${pct(r, 1)}</td>`;
+    }).join('') + `<td class="gap"></td><td class="y" style="${shade(y.ret / 2)}" title="${y.year}: ${pct(y.ret)}${y.partial ? ' (tahun berjalan)' : ''}">${pct(y.ret, 0)}${y.partial ? '*' : ''}</td></tr>`).join('') + '</tbody>';
+  $('heat-cards').innerHTML = D.yearly.slice().reverse().map(y => `<div class="ycard"><div class="yhead"><b>${y.year}${y.partial ? ' (berjalan)' : ''}</b>` +
+    `<span class="ytot" style="${shade(y.ret / 2)}">${pct(y.ret, 0)}</span></div><div class="mgrid">` + months.map((mm, i) => {
+      const r = byMonth[`${y.year}-${String(i + 1).padStart(2, '0')}`];
+      return r == null ? `<div class="mcell na"><span>${mm}</span><b>·</b></div>` : `<div class="mcell" style="${shade(r)}"><span>${mm}</span><b>${pct(r, 1)}</b></div>`;
+    }).join('') + '</div></div>').join('');
+  $('legend').innerHTML = '<span>Rugi</span><span class="scale">' + [-.25, -.12, -.04, .04, .12, .25].map(r => `<i style="${shade(r)}"></i>`).join('') +
+    '</span><span>Untung</span><span>· * tahun berjalan</span>';
+
+  $('foot').innerHTML = `<p>${I('clock')}<span>Diperbarui otomatis setiap jam pada hari bursa, pukul 09:00–19:00 WIB. Selama bursa buka, halaman menunjukkan status order hari ini. Rekomendasi untuk besok muncul setelah data penutupan masuk, sekitar pukul 17:00 WIB. Data penutupan terakhir: ${dtl(m.data_until)}.</span></p>` +
+    `<p>${I('info')}<span>Hasil di halaman ini berasal dari simulasi portofolio contoh dengan aturan tetap, sudah termasuk biaya transaksi. Hasil masa lalu tidak menjamin hasil ke depan, dan nilai investasi bisa turun. Keputusan membeli atau menjual tetap di tanganmu.</span></p>`;
+
+  const views = ['hari-ini', 'portofolio', 'kinerja'];
+  const show = () => {
+    const h = location.hash.slice(1), v = views.includes(h) ? h : 'hari-ini';
+    views.forEach(x => { $('view-' + x).hidden = x !== v; });
+    document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+    if (v === 'kinerja') drawEquity();
+  };
+  window.addEventListener('hashchange', show); show();
+})();
+</script>
+
+</body>
+</html>
