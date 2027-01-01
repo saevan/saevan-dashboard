@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#edf4f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1721" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Rekomendasi saham IHSG harian">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}</style>
+<title>Saevan's Dashboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one column on a light brand-tinted ground with faint blurred ellipses; eyebrow + title + description above every
+   section; cards in grids with a 30px gap. Spacing (from the Kredibel UI guide): title -> description 8px, description -> action
+   16px (2x); line height = size + 5..9px; buttons pad 8px vertical x 16px horizontal (1:2). */
+:root {
+  --brand: #0c5a86; --brand-soft: #dbeaf5; --brand-soft-2: #c4ddf0;
+  --bg: #edf4f9; --surface: #ffffff; --surface-2: #f3f8fb; --line: #d7e4ed;
+  --fg: #12212d; --muted: #586a78; --up: #11805b; --down: #c23b35; --warn: #a86b12; --on-strong: #ffffff;
+  --blob-1: #8ccaf0; --blob-2: #86dcb5; --blob-3: #f6d38b; --blob-op: .5;
+  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 30px; --s7: 48px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --brand: #66b5e8; --brand-soft: #16324a; --brand-soft-2: #1d4462;
+  --bg: #0b1721; --surface: #12202b; --surface-2: #162836; --line: #243645;
+  --fg: #e5edf3; --muted: #97a8b5; --up: #3cbf8e; --down: #f06a62; --warn: #e2a64a; --on-strong: #061018;
+  --blob-1: #1f5f8c; --blob-2: #1c6b52; --blob-3: #6b5320; --blob-op: .35; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --brand: #66b5e8; --brand-soft: #16324a; --brand-soft-2: #1d4462;
+  --bg: #0b1721; --surface: #12202b; --surface-2: #162836; --line: #243645;
+  --fg: #e5edf3; --muted: #97a8b5; --up: #3cbf8e; --down: #f06a62; --warn: #e2a64a; --on-strong: #061018;
+  --blob-1: #1f5f8c; --blob-2: #1c6b52; --blob-3: #6b5320; --blob-op: .35; color-scheme: dark }
+
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+[hidden] { display: none !important }
+a, button { -webkit-tap-highlight-color: transparent }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 var(--s7) }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.fx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0 }
+.fx i { position: absolute; border-radius: 50%; filter: blur(110px); opacity: var(--blob-op) }
+.fx i:nth-child(1) { width: 520px; height: 420px; background: var(--blob-1); top: -160px; left: -120px }
+.fx i:nth-child(2) { width: 460px; height: 380px; background: var(--blob-2); top: 30%; right: -180px }
+.fx i:nth-child(3) { width: 420px; height: 360px; background: var(--blob-3); bottom: -180px; left: 20% }
+.wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; display: grid; gap: var(--s6) }
+.view { display: grid; gap: var(--s7); min-width: 0 }
+h1, h2, h3 { margin: 0; text-wrap: balance }
+h1 { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.01em }
+h2 { font-size: 19px; line-height: 26px; font-weight: 600 }
+h3 { font-size: 17px; line-height: 24px; font-weight: 600 }
+p { margin: 0 }
+.muted { color: var(--muted) }
+.small { font-size: 13px; line-height: 20px }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.up { color: var(--up) } .down { color: var(--down) }
+.ic { width: 18px; height: 18px; flex: none }
+.eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand) }
+
+.mock { margin-top: var(--s3); border: 1px dashed var(--warn); color: var(--warn); background: var(--surface); border-radius: var(--r-sm); padding: var(--s2) var(--s3); font-size: 13px; line-height: 20px }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding-block: var(--s4) var(--s3); display: grid; gap: var(--s4);
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--bg) 92%, transparent); clip-path: inset(0 -100vmax) }
+.brand-row { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: flex-end; justify-content: space-between }
+.brand-right { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center }
+.switch-pill { display: inline-flex; align-items: center; gap: 6px; padding: var(--s1) var(--s3); border-radius: 999px; background: var(--brand-soft); border: 1px solid var(--brand-soft-2); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--brand); text-decoration: none; white-space: nowrap }
+.switch-pill:hover { background: var(--brand-soft-2) }
+.title { display: grid; gap: var(--s1) }
+.title .sub { color: var(--muted); margin-top: var(--s1) }
+.status { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted) }
+.status .ic { width: 16px; height: 16px; color: var(--up) }
+.status.stale, .status.stale .ic { color: var(--down); border-color: var(--down) }
+.stale-msg { display: flex; gap: var(--s2); align-items: flex-start; color: var(--down); font-size: 13px; line-height: 20px }
+.stale-msg .ic { width: 16px; height: 16px; margin-top: 2px; flex: none }
+nav.tabs { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px }
+nav.tabs a { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; background: var(--surface); border: 1px solid var(--line) }
+nav.tabs a[aria-current="page"] { background: var(--brand); color: var(--on-strong); border-color: var(--brand) }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px }
+
+.sec { display: grid; gap: var(--s4) }
+.sec-head { display: grid; gap: var(--s2) }
+.sec-head .t { display: grid; gap: var(--s1) }
+.sec-head .t h2 { display: flex; align-items: center; gap: var(--s3) }
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 var(--s2); border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-num); font-size: 13px; font-weight: 600 }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s6) }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s5); display: grid; gap: var(--s4); min-width: 0 }
+.box { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: var(--brand-soft-2); flex: none }
+.box > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand) }
+.box.sell { background: color-mix(in srgb, var(--down) 22%, var(--surface)) } .box.sell > span { background: color-mix(in srgb, var(--down) 12%, var(--surface)); color: var(--down) }
+.mono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand); font-family: var(--font-num); font-weight: 600; font-size: 13px; flex: none }
+
+
+.buy-head { display: flex; align-items: center; gap: var(--s3) }
+.buy-head .t { display: grid; gap: 0; min-width: 0 }
+.buy-head .t b { font-family: var(--font-num); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: .02em }
+ul.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3) }
+ul.steps li { display: grid; grid-template-columns: 30px 1fr; gap: var(--s3); align-items: start }
+.dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-soft); color: var(--brand) }
+.dot .ic { width: 16px; height: 16px }
+.dot.warn { background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn) }
+.dot.bad { background: color-mix(in srgb, var(--down) 14%, var(--surface)); color: var(--down) }
+ul.steps .sub { color: var(--muted); font-size: 13px; line-height: 20px }
+.price { font-family: var(--font-num); font-weight: 600 }
+.btn { justify-self: start; display: inline-flex; align-items: center; gap: var(--s2); font: inherit; font-weight: 500; padding: var(--s2) var(--s4); border-radius: var(--r-sm); border: 1px solid var(--brand); background: transparent; color: var(--brand); cursor: pointer }
+.btn .ic { width: 16px; height: 16px }
+.btn.done { background: var(--brand); color: var(--on-strong) }
+.actions { padding-top: var(--s2) }
+.badge { justify-self: start; display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600 }
+.badge .ic { width: 16px; height: 16px }
+.badge.ok { color: var(--up); background: color-mix(in srgb, var(--up) 12%, var(--surface)) }
+.badge.wait { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)) }
+.badge.no { color: var(--muted); background: var(--surface-2) }
+.badge.bad { color: var(--down); background: color-mix(in srgb, var(--down) 12%, var(--surface)) }
+.status.live .ic { color: var(--warn) }
+.status.holiday { color: var(--brand); border-color: var(--brand-soft-2); background: var(--brand-soft) }
+.status.holiday .ic { color: var(--brand) }
+.vis-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--s5) }
+@media (max-width: 720px) { .vis-grid { grid-template-columns: 1fr } }
+.alloc-bar { display: flex; height: 18px; border-radius: 999px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); gap: 2px; padding: 2px }
+.alloc-seg { height: 100%; border-radius: 999px; min-width: 6px }
+.alloc-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; line-height: 20px }
+.alloc-item { display: inline-flex; align-items: center; gap: 6px }
+.alloc-item i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none }
+.alloc-item b { font-family: var(--font-num); font-weight: 600 }
+.slot-dots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 2px }
+.slot-dot { height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2) }
+.slot-dot.filled { background: var(--brand); border-color: var(--brand) }
+.slot-dot.extra { border-style: dashed; background: transparent }
+.slot-cap { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; line-height: 18px; color: var(--muted) }
+.slot-cap span { display: inline-flex; align-items: center; gap: 5px }
+.slot-cap i { width: 10px; height: 10px; border-radius: 3px; display: inline-block }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; line-height: 18px; color: var(--fg); font-weight: 500 }
+.chip .ic { width: 14px; height: 14px; color: var(--brand) }
+.px-track-wrap { display: grid; gap: 4px; margin-top: 4px; max-width: 360px }
+.px-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 18px; color: var(--muted) }
+.px-ends b { font-family: var(--font-num); font-weight: 600; color: var(--fg) }
+.px-track { position: relative; height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden }
+.px-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px }
+.px-fill.up { background: linear-gradient(90deg, color-mix(in srgb, var(--up) 35%, var(--surface)), var(--up)) }
+.px-fill.down { background: linear-gradient(90deg, color-mix(in srgb, var(--down) 35%, var(--surface)), var(--down)) }
+.ratio-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); gap: 2px; margin-top: 6px }
+.ratio-bar i { display: block; height: 100%; border-radius: 999px }
+.ratio-lbl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 11px; line-height: 16px; color: var(--muted) }
+.ruler-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; display: grid; gap: 8px }
+.ruler-zones { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; height: 11px; border-radius: 999px; overflow: hidden; gap: 2px }
+.ruler-zones.two { grid-template-columns: 1fr 1.4fr }
+.rz-wait { background: color-mix(in srgb, var(--muted) 22%, var(--surface)) }
+.rz-buy { background: color-mix(in srgb, var(--up) 78%, var(--surface)) }
+.rz-skip { background: color-mix(in srgb, var(--down) 70%, var(--surface)) }
+.ruler-labels { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 4px; font-size: 11px; line-height: 15px }
+.ruler-labels.two { grid-template-columns: 1fr 1.4fr }
+.ruler-labels div { display: grid; gap: 2px }
+.ruler-labels b { font-family: var(--font-num); font-size: 12px }
+.open-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.open-pill { padding: 3px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-family: var(--font-num); font-size: 12px; font-weight: 600; white-space: nowrap; flex: none }
+.order-pills { display: flex; flex-wrap: wrap; gap: 8px }
+.order-pill { flex: 1; min-width: 96px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; display: grid; gap: 1px }
+.order-pill span { font-size: 11px; line-height: 15px; color: var(--muted) }
+.order-pill b { font-family: var(--font-num); font-size: 14px; line-height: 20px }
+details.faq { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 16px; font-size: 13px; line-height: 20px; color: var(--muted) }
+details.faq summary { cursor: pointer; font-weight: 600; color: var(--fg); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s2) }
+details.faq summary::-webkit-details-marker { display: none }
+details.faq summary .sum-l { display: inline-flex; align-items: center; gap: var(--s2) }
+details.faq summary .ic { width: 16px; height: 16px; color: var(--brand) }
+details.faq .faq-body { display: grid; gap: var(--s2); margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line) }
+.tag { display: inline-block; margin-left: var(--s2); padding: 0 var(--s2); border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--up); background: color-mix(in srgb, var(--up) 12%, var(--surface)); font-family: var(--font-ui) }
+
+.empty { display: grid; justify-items: center; gap: var(--s3); text-align: center; padding: var(--s5); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r-lg) }
+.wire { position: relative; width: 150px; height: 84px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); padding: var(--s3); display: grid; gap: var(--s2); align-content: start }
+.wire i { display: block; height: 8px; border-radius: 4px; background: var(--brand-soft-2) }
+.wire i:nth-child(1) { width: 60% } .wire i:nth-child(2) { width: 85% } .wire i:nth-child(3) { width: 45% }
+.wire .em { position: absolute; right: -12px; bottom: -12px; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; font-size: 20px }
+
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden }
+.row { display: grid; grid-template-columns: 44px 1fr auto; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line) }
+.row:last-child { border-bottom: 0 }
+.row .t { display: grid; gap: 0; min-width: 0 }
+.row .t b { font-family: var(--font-num); font-weight: 600 }
+.row .val { font-family: var(--font-num); font-weight: 600; text-align: right }
+.row .val small { display: block; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted) }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: var(--s1); max-width: 240px }
+.bar > i { display: block; height: 100%; background: var(--brand) }
+
+.kpi { display: flex; gap: var(--s4); align-items: center }
+.kpi .t { display: grid; gap: 0; min-width: 0 }
+.kpi .t span { color: var(--muted); font-size: 13px; line-height: 20px }
+.kpi .t b { font-family: var(--font-num); font-size: 22px; line-height: 28px; font-weight: 600; white-space: nowrap }
+.kpi .t small { color: var(--muted); font-size: 13px; line-height: 20px }
+.pf-kpis-wrap { display: grid; gap: var(--s5) }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--s6) }
+.kpis.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) }
+.kpis .card { padding: var(--s4) var(--s5) }
+
+.heat { overflow-x: auto }
+.heat table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 660px; font-size: 13px; line-height: 20px }
+.heat th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 0 0 var(--s1) }
+.heat th.row-h { text-align: left; color: var(--fg); font-size: 14px; font-weight: 600; padding-right: var(--s2); text-transform: none; letter-spacing: 0 }
+.heat td { height: 40px; text-align: center; border-radius: 6px; font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.heat td.na { background: var(--surface-2); color: var(--muted) }
+.heat td.y { font-weight: 600 }
+.heat .gap { width: 6px; padding: 0 }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: 13px; line-height: 20px; color: var(--muted) }
+.legend .scale { display: flex; border-radius: 4px; overflow: hidden }
+.legend .scale i { width: 26px; height: 12px; display: block }
+
+footer { display: grid; gap: var(--s3); color: var(--muted); font-size: 13px; line-height: 20px; border-top: 1px solid var(--line); padding-top: var(--s5) }
+footer p { display: flex; gap: var(--s2); align-items: flex-start }
+footer .ic { width: 16px; height: 16px; margin-top: 2px }
+.heat-cards { display: none }
+.ycard { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: grid; gap: var(--s3) }
+.yhead { display: flex; justify-content: space-between; align-items: center }
+.yhead b { font-size: 16px; line-height: 22px }
+.ytot { font-family: var(--font-num); font-weight: 600; padding: 2px 10px; border-radius: 999px; font-size: 14px; line-height: 20px }
+.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px }
+.mcell { border-radius: 8px; padding: 6px 2px; display: grid; text-align: center; font-size: 12px; line-height: 16px }
+.mcell b { font-family: var(--font-num); font-size: 13px; line-height: 18px; font-weight: 500 }
+.mcell.na { background: var(--surface-2); color: var(--muted) }
+.lock-card { max-width: 460px; width: 100%; margin: var(--s3) auto 0; justify-items: start }
+.lock-head { display: flex; align-items: center; gap: var(--s3) }
+.pin-form { display: grid; gap: var(--s3); width: 100% }
+.pin-field { display: flex; gap: var(--s2); width: 100% }
+.pin-field input { flex: 1; min-width: 0; min-height: 44px; padding: var(--s2) var(--s3); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-family: var(--font-num); font-size: 16px; letter-spacing: .1em }
+.pin-field input:focus { border-color: var(--brand) }
+.pin-eye { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); cursor: pointer }
+.pin-eye:hover { color: var(--fg) }
+.pin-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) }
+.pin-check { display: inline-flex; align-items: center; gap: var(--s2); font-size: 13px; line-height: 20px; color: var(--muted); cursor: pointer; user-select: none }
+.pin-check input { width: 16px; height: 16px; accent-color: var(--brand); cursor: pointer }
+.pin-err { color: var(--down); font-size: 13px; line-height: 20px; font-weight: 500 }
+.lock-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line) }
+.lock-bar-l { display: inline-flex; align-items: center; gap: var(--s2); font-size: 13px; line-height: 20px; color: var(--muted) }
+.lock-bar-l .ic { width: 16px; height: 16px; color: var(--up) }
+.btn.sm { padding: 6px var(--s3); font-size: 13px; line-height: 20px }
+
+@media (max-width: 640px) {
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) }
+  header.top { position: static; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; clip-path: none; padding-block: var(--s4) 0 }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; overflow: visible;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 12px color-mix(in srgb, var(--fg) 8%, transparent) }
+  nav.tabs a { flex-direction: column; justify-content: center; gap: 4px; min-height: 60px; padding: 4px; border: 0; border-radius: var(--r-md); background: transparent; font-size: 12px; line-height: 16px; font-weight: 600 }
+  nav.tabs a .ic { width: 22px; height: 22px; padding: 4px 18px; box-sizing: content-box; border-radius: 999px }
+  nav.tabs a[aria-current="page"] { background: transparent; color: var(--brand) }
+  nav.tabs a[aria-current="page"] .ic { background: var(--brand-soft) }
+  .heat, .heat + .legend { display: none }
+  .heat-cards { display: grid; gap: var(--s4) }
+  .btn { min-height: 44px }
+  .fx i { filter: blur(70px); transform: scale(.6) }
+}
+@media (max-width: 520px) { h1 { font-size: 22px; line-height: 28px } .card { padding: var(--s4) } .grid, .kpis { gap: var(--s5) } }
+@media (prefers-reduced-motion: no-preference) { nav.tabs a, .btn { transition: background-color .15s, color .15s } }
+</style>
+</head>
+<body>
+
+<div class="fx" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand-row">
+      <div class="title">
+        <span class="eyebrow" id="universe">Rekomendasi saham</span>
+        <h1 id="page-title">Saevan's Dashboard</h1>
+        <p class="sub" id="sub"></p>
+      </div>
+      <div class="brand-right">
+        <a class="switch-pill" id="sibling" hidden></a>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+    <div class="stale-msg" id="stale" hidden></div>
+    <nav class="tabs" aria-label="Halaman">
+      <a href="#hari-ini" id="tab-hari-ini" data-icon="calendar-check">Hari Ini</a>
+      <a href="#portofolio" data-icon="briefcase-business">Portofolio</a>
+      <a href="#kinerja" data-icon="chart-column">Kinerja</a>
+    </nav>
+  </header>
+
+  <main id="view-hari-ini" class="view">
+    <section id="today-gate" class="card lock-card" hidden>
+      <div class="lock-head">
+        <div class="box"><span id="lock-box-ic"></span></div>
+        <div class="t">
+          <span class="eyebrow">Akses terbatas</span>
+          <h2>Menu Hari Ini terkunci</h2>
+        </div>
+      </div>
+      <p class="muted">Masukkan PIN untuk melihat rekomendasi beli, jual, dan instruksi order hari ini. Tab <b>Kinerja</b> dan <b>Portofolio</b> tetap bisa dilihat bebas.</p>
+      <form id="pin-form" class="pin-form" autocomplete="off">
+        <div class="pin-field">
+          <input id="pin-input" type="password" inputmode="text" autocomplete="current-password" placeholder="Masukkan PIN" aria-label="PIN Menu Hari Ini" required>
+          <button type="button" id="pin-eye" class="pin-eye" aria-label="Tampilkan atau sembunyikan PIN"></button>
+        </div>
+        <p id="pin-err" class="pin-err" role="alert" hidden></p>
+        <div class="pin-row">
+          <button type="submit" id="pin-submit" class="btn done">Buka Menu Hari Ini</button>
+          <label class="pin-check"><input type="checkbox" id="pin-remember" checked><span>Ingat di perangkat ini</span></label>
+        </div>
+      </form>
+    </section>
+
+    <div id="today-content" class="view">
+      <div id="lock-bar" class="lock-bar" hidden>
+        <span class="lock-bar-l" id="lock-bar-msg"></span>
+        <button type="button" id="btn-relock" class="btn sm">Kunci kembali</button>
+      </div>
+
+      <section class="sec">
+        <div class="sec-head">
+          <div class="t"><span class="eyebrow" id="buy-eb">Aksi besok</span><h2><span id="buy-h">Beli besok</span> <span class="count" id="buy-n"></span></h2></div>
+          <p class="muted" id="buy-p">Pasang order sebelum bursa buka. Order hanya berlaku untuk hari bursa besok.</p>
+        </div>
+        <div id="buys"></div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head">
+          <div class="t"><span class="eyebrow" id="sell-eb">Aksi besok</span><h2><span id="sell-h">Jual besok</span> <span class="count" id="sell-n"></span></h2></div>
+          <p class="muted" id="sell-p">Jual semua lembar saham ini di harga pembukaan.</p>
+        </div>
+        <div id="sells"></div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head">
+          <div class="t"><span class="eyebrow" id="hold-eb">Tidak perlu aksi</span><h2>Tetap pegang <span class="count" id="hold-n"></span></h2></div>
+          <p class="muted" id="hold-p">Saham yang tetap dipegang. Untung/rugi dihitung dari harga beli.</p>
+        </div>
+        <div class="list" id="holds"></div>
+      </section>
+    </div>
+  </main>
+
+  <main id="view-portofolio" class="view" hidden>
+    <div class="pf-kpis-wrap" id="pf-kpis"></div>
+    <div class="vis-grid" id="pf-vis"></div>
+    <section class="sec">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow">Portofolio contoh</span><h2>Isi portofolio <span class="count" id="pf-n"></span></h2></div>
+        <div class="chips" id="pf-chips"></div>
+      </div>
+      <div class="list" id="pf-list"></div>
+    </section>
+    <section class="sec" id="pf-hist-sec" hidden>
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow">Riwayat transaksi</span><h2>10 transaksi terakhir <span class="count" id="hist-n"></span></h2></div>
+        <div class="chips" id="hist-chips"></div>
+      </div>
+      <div class="list" id="pf-hist"></div>
+    </section>
+  </main>
+
+  <main id="view-kinerja" class="view" hidden>
+    <div class="kpis" id="perf-kpis"></div>
+    <section class="card">
+      <div class="sec-head">
+        <div class="t"><span class="eyebrow">Riwayat hasil</span><h2>Untung dan rugi per bulan</h2></div>
+        <p class="muted" id="heat-note">Setiap kotak adalah hasil satu bulan: hijau untung, merah rugi. Kolom terakhir adalah total setahun.</p>
+      </div>
+      <div class="heat"><table id="heat"></table></div>
+      <div class="legend" id="legend"></div>
+      <div class="heat-cards" id="heat-cards"></div>
+    </section>
+  </main>
+
+  <footer id="foot"></footer>
+</div>
+
+<script type="application/json" id="icons">{"calendar-check": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"m9 16 2 2 4-4\"/>", "briefcase-business": "<path d=\"M12 12h.01\"/><path d=\"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\"/><path d=\"M22 13a18.15 18.15 0 0 1-20 0\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "trending-up": "<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/><polyline points=\"16 7 22 7 22 13\"/>", "trending-down": "<polyline points=\"22 17 13.5 8.5 8.5 13.5 2 7\"/><polyline points=\"16 17 22 17 22 11\"/>", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>", "layers": "<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "crosshair": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>", "chart-pie": "<path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"/><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "lock-open": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 9.9-1\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>", "calendar-x": "<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"m14 14-4 4\"/><path d=\"m10 14 4 4\"/>"}</script>
+<script type="application/json" id="data">{"meta": {"universe": "IHSG", "data_until": "2026-12-30", "next_day": "2027-01-04", "start": "2018-01-02", "stale": false, "expected": "2026-12-30", "live": null, "fetched_at": "2027-01-02 01:12", "market_closed": {"kind": "weekend", "date": "2027-01-02", "label": "Akhir pekan"}, "show_rupiah": true, "capital": 7000000, "integer_lots": true, "page_title": "Saevan's Dashboard · Rp7 Juta", "sibling_url": "../", "sibling_label": "Dashboard Utama"}, "summary": {"additive": true, "cagr": 0.6742, "avg_annual": 0.6742, "mdd": -0.2597, "positive_months": 0.6667, "total_return": 6.0614, "realized_return": 6.0034, "unrealized_return": 0.0579}, "monthly": [{"month": "2018-01", "ret": 0.0958}, {"month": "2018-02", "ret": 0.1235}, {"month": "2018-03", "ret": 0.0103}, {"month": "2018-04", "ret": 0.1463}, {"month": "2018-05", "ret": 0.1273}, {"month": "2018-06", "ret": 0.0104}, {"month": "2018-07", "ret": 0.0}, {"month": "2018-08", "ret": 0.0}, {"month": "2018-09", "ret": 0.0}, {"month": "2018-10", "ret": 0.0}, {"month": "2018-11", "ret": 0.0}, {"month": "2018-12", "ret": 0.001}, {"month": "2019-01", "ret": 0.2962}, {"month": "2019-02", "ret": 0.0648}, {"month": "2019-03", "ret": -0.0149}, {"month": "2019-04", "ret": 0.0111}, {"month": "2019-05", "ret": 0.0247}, {"month": "2019-06", "ret": 0.0038}, {"month": "2019-07", "ret": -0.0209}, {"month": "2019-08", "ret": 0.0286}, {"month": "2019-09", "ret": -0.0464}, {"month": "2019-10", "ret": -0.0132}, {"month": "2019-11", "ret": 0.022}, {"month": "2019-12", "ret": 0.015}, {"month": "2020-01", "ret": -0.0312}, {"month": "2020-02", "ret": -0.0025}, {"month": "2020-03", "ret": -0.0187}, {"month": "2020-04", "ret": 0.0127}, {"month": "2020-05", "ret": -0.0044}, {"month": "2020-06", "ret": -0.0582}, {"month": "2020-07", "ret": 0.0573}, {"month": "2020-08", "ret": -0.0168}, {"month": "2020-09", "ret": -0.0181}, {"month": "2020-10", "ret": 0.0428}, {"month": "2020-11", "ret": 0.0493}, {"month": "2020-12", "ret": 0.1871}, {"month": "2021-01", "ret": 0.0874}, {"month": "2021-02", "ret": 0.0898}, {"month": "2021-03", "ret": 0.0381}, {"month": "2021-04", "ret": 0.6791}, {"month": "2021-05", "ret": 0.1337}, {"month": "2021-06", "ret": 0.3208}, {"month": "2021-07", "ret": 0.1164}, {"month": "2021-08", "ret": -0.1205}, {"month": "2021-09", "ret": 0.0312}, {"month": "2021-10", "ret": -0.0226}, {"month": "2021-11", "ret": 0.1174}, {"month": "2021-12", "ret": 0.4582}, {"month": "2022-01", "ret": 0.2905}, {"month": "2022-02", "ret": 0.515}, {"month": "2022-03", "ret": 0.0216}, {"month": "2022-04", "ret": 0.177}, {"month": "2022-05", "ret": 0.215}, {"month": "2022-06", "ret": -0.13}, {"month": "2022-07", "ret": 0.0942}, {"month": "2022-08", "ret": -0.0343}, {"month": "2022-09", "ret": 0.0451}, {"month": "2022-10", "ret": 0.0535}, {"month": "2022-11", "ret": -0.1459}, {"month": "2022-12", "ret": 0.031}, {"month": "2023-01", "ret": 0.0734}, {"month": "2023-02", "ret": -0.0258}, {"month": "2023-03", "ret": -0.0096}, {"month": "2023-04", "ret": 0.1686}, {"month": "2023-05", "ret": 0.0252}, {"month": "2023-06", "ret": 0.0171}, {"month": "2023-07", "ret": 0.072}, {"month": "2023-08", "ret": 0.1683}, {"month": "2023-09", "ret": 0.1361}, {"month": "2023-10", "ret": -0.1575}, {"month": "2023-11", "ret": 0.077}, {"month": "2023-12", "ret": 0.1732}, {"month": "2024-01", "ret": -0.0966}, {"month": "2024-02", "ret": 0.0299}, {"month": "2024-03", "ret": 0.0306}, {"month": "2024-04", "ret": 0.0191}, {"month": "2024-05", "ret": 0.0367}, {"month": "2024-06", "ret": -0.0197}, {"month": "2024-07", "ret": 0.0618}, {"month": "2024-08", "ret": -0.0129}, {"month": "2024-09", "ret": 0.1398}, {"month": "2024-10", "ret": 0.1371}, {"month": "2024-11", "ret": 0.0311}, {"month": "2024-12", "ret": 0.0086}, {"month": "2025-01", "ret": 0.119}, {"month": "2025-02", "ret": -0.0855}, {"month": "2025-03", "ret": 0.0058}, {"month": "2025-04", "ret": 0.0}, {"month": "2025-05", "ret": -0.0306}, {"month": "2025-06", "ret": -0.0459}, {"month": "2025-07", "ret": 0.0347}, {"month": "2025-08", "ret": 0.0279}, {"month": "2025-09", "ret": 0.1803}, {"month": "2025-10", "ret": 0.0788}, {"month": "2025-11", "ret": 0.2444}, {"month": "2025-12", "ret": 0.0423}, {"month": "2026-01", "ret": 0.0492}, {"month": "2026-02", "ret": -0.0029}, {"month": "2026-03", "ret": -0.0312}, {"month": "2026-04", "ret": 0.1371}, {"month": "2026-05", "ret": -0.1206}, {"month": "2026-06", "ret": 0.0384}, {"month": "2026-07", "ret": 0.0535}, {"month": "2026-08", "ret": 0.1348}, {"month": "2026-09", "ret": -0.0697}, {"month": "2026-10", "ret": 0.0312}, {"month": "2026-11", "ret": 0.0}, {"month": "2026-12", "ret": 0.0409}], "yearly": [{"year": 2018, "ret": 0.5145, "partial": false}, {"year": 2019, "ret": 0.3707, "partial": false}, {"year": 2020, "ret": 0.1993, "partial": false}, {"year": 2021, "ret": 1.929, "partial": false}, {"year": 2022, "ret": 1.1326, "partial": false}, {"year": 2023, "ret": 0.7179, "partial": false}, {"year": 2024, "ret": 0.3654, "partial": false}, {"year": 2025, "ret": 0.5712, "partial": false}, {"year": 2026, "ret": 0.2607, "partial": true}], "portfolio": {"cash_share": 0.8944, "max_slots": 12, "max_slots_side": 10, "realized_return": 6.0034, "unrealized_return": 0.0579, "total_return": 6.0613, "positions": [{"ticker": "POLA", "since": "2026-12-09", "buy_price": 129.0, "last_price": 202.0, "gain": 0.5659, "weight": 0.1056, "unrealized": 0.0579, "stop": null, "sell_on": null, "lots": 57, "cost_rp": 738981, "unrealized_rp": 405521}], "recent_trades": [{"ticker": "KKGI", "entry_date": "2026-12-02", "exit_date": "2026-12-30", "buy_price": 338.0, "sell_price": 320.0, "ret": -0.0636, "contrib": -0.0117, "bars": 18, "lots": 38, "pnl_rp": -82115}, {"ticker": "AYAM", "entry_date": "2026-12-02", "exit_date": "2026-12-17", "buy_price": 560.0, "sell_price": 550.0, "ret": -0.0286, "contrib": -0.0053, "bars": 11, "lots": 23, "pnl_rp": -37027}, {"ticker": "BPTR", "entry_date": "2026-10-19", "exit_date": "2026-10-29", "buy_price": 59.0, "sell_price": 62.0, "ret": 0.0393, "contrib": 0.0015, "bars": 8, "lots": 46, "pnl_rp": 10733}, {"ticker": "DYAN", "entry_date": "2026-10-19", "exit_date": "2026-10-26", "buy_price": 71.0, "sell_price": 76.0, "ret": 0.0587, "contrib": 0.0022, "bars": 5, "lots": 37, "pnl_rp": 15500}, {"ticker": "KING", "entry_date": "2026-10-20", "exit_date": "2026-10-23", "buy_price": 258.0, "sell_price": 366.0, "ret": 0.4031, "contrib": 0.0149, "bars": 3, "lots": 10, "pnl_rp": 104516}, {"ticker": "SRSN", "entry_date": "2026-10-20", "exit_date": "2026-10-23", "buy_price": 105.0, "sell_price": 128.0, "ret": 0.2057, "contrib": 0.0071, "bars": 3, "lots": 23, "pnl_rp": 49927}, {"ticker": "SRSN", "entry_date": "2026-08-31", "exit_date": "2026-10-19", "buy_price": 84.0, "sell_price": 105.0, "ret": 0.2363, "contrib": 0.0014, "bars": 35, "lots": 5, "pnl_rp": 9975}, {"ticker": "PRIM", "entry_date": "2026-08-03", "exit_date": "2026-10-19", "buy_price": 117.0, "sell_price": 116.0, "ret": -0.0194, "contrib": -0.0026, "bars": 53, "lots": 80, "pnl_rp": -18246}, {"ticker": "WGSH", "entry_date": "2026-09-29", "exit_date": "2026-10-08", "buy_price": 102.0, "sell_price": 113.0, "ret": 0.0957, "contrib": 0.0031, "bars": 7, "lots": 22, "pnl_rp": 21587}, {"ticker": "ENZO", "entry_date": "2026-09-29", "exit_date": "2026-10-07", "buy_price": 50.0, "sell_price": 64.0, "ret": 0.266, "contrib": 0.009, "bars": 6, "lots": 47, "pnl_rp": 62821}], "cash_rp": 6261019, "realized_rp": 42024061, "unrealized_rp": 405521, "total_rp": 42429582}, "today_locked": {"v": 1, "iter": 300000, "salt": "fk5u831dNupeSUXTUx2BIw==", "iv": "lbQGjQhLDYX88aRU", "ct": "DvOb+Zpej9tsxabwbUeIhLDCSvFGjCsqxeJN5wH/ZGzbyxlVVW0="}}</script>
+<script>
+(function () {
+  const ICONS = JSON.parse(document.getElementById('icons').textContent);
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const I = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+  document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', I(el.dataset.icon)));
+  const $ = id => document.getElementById(id);
+  const nf = (d = 0) => new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (x, d = 1, sign = true) => x == null ? '–' : (sign && x > 0 ? '+' : '') + nf(d).format(x * 100) + '%';
+  const price = x => 'Rp' + nf(0).format(x);
+  const rp = (x, sign = false) => x == null ? '–' : (sign && x > 0 ? '+' : (x < 0 ? '-' : '')) + 'Rp' + nf(0).format(Math.abs(x));
+  const dt = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dtl = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const mono = t => `<span class="mono">${t.slice(0, 2)}</span>`;
+  const m = D.meta, pf = D.portfolio, s = D.summary;
+  const RP = !!m.show_rupiah;
+  const capLabel = m.capital ? price(m.capital) : '';
+  if (m.page_title) {
+    $('page-title').textContent = m.page_title;
+    document.title = m.page_title;
+  }
+  if (m.sibling_url && m.sibling_label) {
+    const sw = $('sibling');
+    sw.href = m.sibling_url;
+    sw.textContent = m.sibling_label;
+    sw.hidden = false;
+  }
+  const baseUniv = m.universe === 'IHSG' ? 'Rekomendasi saham IHSG' : 'Rekomendasi saham ' + (m.universe || 'Kompas100');
+  $('universe').textContent = RP && m.capital ? `${baseUniv} · Modal ${capLabel}` : baseUniv;
+
+  const L = m.live && m.live.active ? m.live : null;
+  const MC = m.market_closed || null;
+  const fmtFetch = s => {
+    if (!s) return '';
+    const [dPart, tPart] = String(s).split(' ');
+    return tPart ? `${dt(dPart)}, ${tPart} WIB` : dt(dPart);
+  };
+  $('sub').textContent = L ? `Sesi ${dtl(m.next_day)} · diperbarui ${L.updated} WIB`
+    : (MC ? `Bursa ${MC.kind === 'holiday' ? 'libur' : 'tutup'} hari ini · sesi berikutnya ${dtl(m.next_day)}`
+      : `Untuk ${dtl(m.next_day)} · data sampai ${dtl(m.data_until)}`);
+  $('status').innerHTML = I(m.stale ? 'circle-alert' : (MC && !L ? 'calendar-x' : 'clock')) + (m.stale ? `Data ${dt(m.expected)} belum tersedia`
+    : L ? (L.closed ? 'Bursa sudah tutup · data final pukul 17:00 WIB' : `Bursa buka · fetch ${L.updated} WIB (±10m)`)
+    : MC ? (MC.kind === 'holiday' ? `Bursa libur · ${MC.label}` : 'Bursa tutup · akhir pekan')
+    : (m.fetched_at ? `Data per ${dt(m.data_until)} · fetch ${m.fetched_at.slice(11)} WIB` : `Data per ${dt(m.data_until)}, 17:00 WIB`));
+  if (L && !m.stale) $('status').classList.add('live');
+  if (MC && !L && !m.stale) $('status').classList.add('holiday');
+  if (m.stale) {
+    $('status').classList.add('stale');
+    $('stale').hidden = false;
+    $('stale').innerHTML = I('circle-alert') + `<span><b>Data hari bursa ${dtl(m.expected)} belum masuk.</b> Rekomendasi di bawah masih dari data ${dtl(m.data_until)}. Halaman ini dicoba diperbarui lagi pukul 18:00 dan 19:00 WIB.</span>`;
+  }
+
+  // Hari Ini: buy, sell, hold renderer (called directly when unlocked, or after PIN decryption)
+  const modalLbl = s.additive ? (RP && m.capital ? `modal ${capLabel}` : 'modal awal') : 'total modal';
+  const copyText = b => {
+    const lotTxt = (RP && b.lots != null) ? `${b.lots} lot (±${price(b.cost_rp)}) ` : '';
+    const head = b.is_add ? `Tambah posisi ${lotTxt}${b.ticker} di harga pembukaan besok. `
+      : (b.at_open ? `Beli ${lotTxt}${b.ticker} di harga pembukaan besok. ` : `Beli ${lotTxt}${b.ticker}: order otomatis beli jika harga naik ke ${price(b.price)} (berlaku besok saja). `);
+    const skip = b.skip_above != null ? `Lewati jika harga pembukaan di atas ${price(b.skip_above)}. ` : '';
+    const tail = (RP && b.lots != null) ? `Porsi ±${pct(b.alloc, 0, false)} dari ${modalLbl}.` : `Pakai ${pct(b.alloc, 0, false)} dari ${modalLbl}.`;
+    return head + skip + tail;
+  };
+  if (L) {
+    $('buy-eb').textContent = 'Aksi hari ini'; $('buy-h').textContent = 'Beli hari ini';
+    $('buy-p').textContent = 'Status order hari ini, dicek setiap jam selama bursa buka. Saham yang sudah terbeli langsung masuk ke portofolio.';
+    $('sell-eb').textContent = 'Aksi hari ini'; $('sell-h').textContent = 'Jual hari ini';
+    $('sell-p').textContent = 'Status penjualan hari ini.';
+  }
+  const buyBadge = b => !L ? '' : ({
+    filled: `<span class="badge ok">${I('check')}Sudah terbeli${RP && b.lots != null ? ` ${b.lots} lot` : ''} di ${price(b.fill)}</span>`,
+    waiting: `<span class="badge wait">${I('clock')}Menunggu · harga belum naik ke ${price(b.price)}</span>`,
+    expired: `<span class="badge no">${I('ban')}Tidak terisi hari ini</span>`,
+    skipped: `<span class="badge no">${I('ban')}Batal · harga pembukaan ${price(b.open)} di atas ${price(b.skip_above)}</span>`,
+    skipped_lot: `<span class="badge no">${I('ban')}Batal · harga ${price(b.open)} melebihi batas 1 lot</span>`,
+    pending: `<span class="badge no">${I('clock')}Belum ada transaksi hari ini</span>`,
+  })[b.status] || '';
+  function empty(emoji, title, sub) {
+    return `<div class="empty"><div class="wire"><i></i><i></i><i></i><span class="em">${emoji}</span></div><p><b>${title}</b></p><p class="muted small">${sub}</p></div>`;
+  }
+  const sellBadge = x => !L ? '' : ({
+    sold_open: `<span class="badge ok">${I('check')}Terjual di harga pembukaan ${price(x.price)}</span>`,
+    sold_close: `<span class="badge ok">${I('check')}Terjual di harga penutupan ${price(x.price)}</span>`,
+    sold_tp: `<span class="badge ok">${I('check')}Target tercapai · terjual di ${price(x.price)}</span>`,
+    at_close: `<span class="badge wait">${I('clock')}Dijual di harga penutupan hari ini</span>`,
+    stopped: `<span class="badge bad">${I('check')}Kena stop-loss · terjual di ${price(x.price)}</span>`,
+    pending: `<span class="badge no">${I('clock')}Belum ada transaksi hari ini</span>`,
+  })[x.status] || '';
+  const since = p => (RP && p.lots != null ? `${p.lots} lot · ` : '') + (p.new ? 'baru dibeli hari ini' : `dipegang sejak ${dt(p.since)}`) +
+    (p.last_price != null ? ` · beli ${price(p.buy_price)} → sekarang ${price(p.last_price)}` : '') +
+    (p.stop != null ? `<br>Jual otomatis jika harga turun ke <b class="price">${price(p.stop)}</b>` : '') +
+    (p.sell_on ? `<br>Jual di harga pembukaan ${dt(p.sell_on)}` : '');
+
+  let currentBuys = [];
+  $('buys').addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-copy]'); if (!btn) return;
+    const item = currentBuys[+btn.dataset.copy]; if (!item) return;
+    const label = btn.querySelector('span');
+    try { await navigator.clipboard.writeText(copyText(item)); btn.classList.add('done'); label.textContent = 'Tersalin'; }
+    catch (err) { label.textContent = 'Tidak bisa menyalin, catat manual'; }
+    setTimeout(() => { btn.classList.remove('done'); label.textContent = 'Salin instruksi'; }, 2500);
+  });
+
+  function renderToday(buys, sells) {
+    currentBuys = buys || [];
+    const sellList = sells || [];
+    $('buy-n').textContent = currentBuys.length;
+    $('buys').innerHTML = !currentBuys.length ? empty('🙌', L ? 'Tidak ada saham yang dibeli hari ini.' : 'Tidak ada saham yang perlu dibeli besok.', 'Rekomendasi baru muncul setelah data hari bursa berikutnya masuk.')
+      : '<div class="grid">' + currentBuys.map((b, k) => {
+        const zoneHtml = b.at_open
+          ? `<div class="ruler-box"><span class="small muted">${b.is_add ? 'Tambah posisi' : 'Beli langsung'} di harga pembukaan ${L ? 'hari ini' : 'besok'}</span><div class="open-strip"><span class="open-pill">09:00 WIB</span><span class="small">Penutupan terakhir <b class="num">${price(b.price)}</b>${b.skip_above != null ? ` · batal jika buka &gt; <b class="num">${price(b.skip_above)}</b>` : ' · tanpa batas atas'}</span></div></div>`
+          : (b.skip_above != null
+            ? `<div class="ruler-box"><span class="small muted">Zona harga ${L ? 'hari ini' : 'besok'} (berlaku 1 hari bursa)</span><div class="ruler-zones"><div class="rz-wait"></div><div class="rz-buy"></div><div class="rz-skip"></div></div><div class="ruler-labels"><div><span class="muted">Tunggu</span><b>&lt; ${price(b.price)}</b></div><div><span class="up">Beli otomatis</span><b>${price(b.price)} – ${nf(0).format(b.skip_above)}</b></div><div><span class="down">Lewati</span><b>&gt; ${price(b.skip_above)}</b></div></div></div>`
+            : `<div class="ruler-box"><span class="small muted">Zona harga ${L ? 'hari ini' : 'besok'} (berlaku 1 hari bursa)</span><div class="ruler-zones two"><div class="rz-wait"></div><div class="rz-buy"></div></div><div class="ruler-labels two"><div><span class="muted">Tunggu</span><b>&lt; ${price(b.price)}</b></div><div><span class="up">Beli otomatis</span><b>≥ ${price(b.price)}</b></div></div></div>`);
+        const pillsHtml = (RP && b.lots != null)
+          ? `<div class="order-pills"><div class="order-pill"><span>Jumlah beli</span><b>${b.lots} lot</b></div><div class="order-pill"><span>Perkiraan dana</span><b>±${price(b.cost_rp)}</b></div><div class="order-pill"><span>Porsi modal</span><b>${pct(b.alloc, 0, false)}</b></div></div>`
+          : `<div class="order-pills"><div class="order-pill"><span>Porsi ${modalLbl}</span><b>${pct(b.alloc, 0, false)}</b></div><div class="order-pill"><span>Pembulatan</span><b>1 lot (100 lbr)</b></div></div>`;
+        return `<article class="card"><div class="buy-head">${mono(b.ticker)}<div class="t"><span class="eyebrow">${b.is_add ? 'Tambah posisi · harga pembukaan' : (b.at_open ? 'Beli · harga pembukaan' : 'Beli · order otomatis')}</span><b>${b.ticker}</b></div></div>` + buyBadge(b) +
+          zoneHtml + pillsHtml +
+          `<div class="actions"><button type="button" class="btn" data-copy="${k}">${I('copy')}<span>Salin instruksi</span></button></div></article>`;
+      }).join('') + '</div>';
+
+    const sellTickers = sellList.map(x => x.ticker);
+    $('sell-n').textContent = sellList.length;
+    $('sells').innerHTML = sellList.length ? '<div class="grid">' + sellList.map(x =>
+      `<article class="card"><div class="buy-head"><div class="box sell"><span>${I('banknote')}</span></div><div class="t"><span class="eyebrow down">${x.status === 'stopped' ? 'Jual · stop-loss' : (x.status === 'sold_tp' ? 'Jual · target profit' : 'Jual · harga pembukaan')}</span><b>${x.ticker}</b></div></div>` + sellBadge(x) +
+      `<ul class="steps"><li><span class="dot bad">${I('banknote')}</span><span>${x.status === 'stopped' ? `Terjual otomatis karena harga turun ke ${price(x.stop)}` : (x.status === 'sold_tp' ? `Terjual otomatis karena harga mencapai target ${price(x.tp)}` : `Jual semua ${RP && x.lots != null ? `<b>${x.lots} lot</b> ` : 'lembar '}${x.ticker} di harga pembukaan ${L ? 'hari ini' : 'besok'}`)}</span></li></ul></article>`).join('') + '</div>'
+      : empty('✅', L ? 'Tidak ada saham yang dijual hari ini.' : 'Tidak ada saham yang perlu dijual besok.', 'Semua saham di portofolio tetap dipegang.');
+
+    const holds = pf.positions.filter(p => !sellTickers.includes(p.ticker));
+    $('hold-n').textContent = holds.length;
+    if (holds.some(p => p.stop != null)) {
+      $('hold-eb').textContent = 'Pasang stop-loss';
+      $('hold-p').textContent = 'Pasang order jual otomatis (stop-loss) di harga yang tertera, berlaku setiap hari selama saham dipegang. Untung/rugi dihitung dari harga beli.';
+    }
+    $('holds').innerHTML = holds.map(p => `<div class="row">${mono(p.ticker)}<span class="t"><b>${p.ticker}${p.new ? '<span class="tag">baru</span>' : ''}</b><span class="muted small">${since(p)}</span></span>` +
+      `<span class="val ${p.gain >= 0 ? 'up' : 'down'}">${pct(p.gain, 0)}${RP && p.unrealized_rp != null ? `<small>${rp(p.unrealized_rp, true)}</small>` : ''}</span></div>`).join('') || '<div class="row"><span></span><span class="muted">Belum ada saham yang dipegang.</span><span></span></div>';
+  }
+
+  // PIN lock controller for Hari Ini (PBKDF2-SHA256 + AES-256-GCM via Web Crypto API)
+  const PIN_STORE = 'saevan_dash_pin_v1';
+  const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function decryptToday(locked, pin) {
+    if (!window.crypto || !window.crypto.subtle) throw new Error('NO_WEBCRYPTO');
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(pin.trim()), 'PBKDF2', false, ['deriveKey']);
+    const aesKey = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(locked.salt), iterations: locked.iter || 300000, hash: 'SHA-256' },
+      baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+    );
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(locked.iv) }, aesKey, b64ToBytes(locked.ct));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  const setTabTodayIcon = name => {
+    const a = $('tab-hari-ini');
+    const oldSvg = a && a.querySelector('svg.ic');
+    if (oldSvg) oldSvg.outerHTML = I(name);
+  };
+  function showLocked() {
+    currentBuys = [];
+    $('buys').innerHTML = ''; $('sells').innerHTML = ''; $('holds').innerHTML = '';
+    $('today-content').hidden = true;
+    $('today-gate').hidden = false;
+    $('lock-bar').hidden = true;
+    setTabTodayIcon('lock');
+  }
+  function showUnlocked(buys, sells, hasPin) {
+    $('today-gate').hidden = true;
+    $('today-content').hidden = false;
+    $('lock-bar').hidden = !hasPin;
+    setTabTodayIcon('calendar-check');
+    renderToday(buys, sells);
+  }
+  $('lock-box-ic').innerHTML = I('lock');
+  $('lock-bar-msg').innerHTML = I('lock-open') + '<span>Menu Hari Ini terbuka</span>';
+  $('pin-eye').innerHTML = I('eye');
+  $('pin-eye').addEventListener('click', () => {
+    const inp = $('pin-input');
+    const showTxt = inp.type === 'password';
+    inp.type = showTxt ? 'text' : 'password';
+    $('pin-eye').innerHTML = I(showTxt ? 'eye-off' : 'eye');
+  });
+  $('btn-relock').addEventListener('click', () => {
+    try { localStorage.removeItem(PIN_STORE); } catch (e) {}
+    $('pin-input').value = '';
+    $('pin-err').hidden = true;
+    showLocked();
+  });
+  $('pin-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!D.today_locked) return;
+    const pin = $('pin-input').value.trim();
+    if (!pin) return;
+    const btn = $('pin-submit');
+    btn.disabled = true; btn.textContent = 'Memeriksa...';
+    $('pin-err').hidden = true;
+    try {
+      const payload = await decryptToday(D.today_locked, pin);
+      if ($('pin-remember').checked) { try { localStorage.setItem(PIN_STORE, pin); } catch (err) {} }
+      else { try { localStorage.removeItem(PIN_STORE); } catch (err) {} }
+      showUnlocked(payload.buys, payload.sells, true);
+    } catch (err) {
+      $('pin-err').textContent = (err && err.message === 'NO_WEBCRYPTO')
+        ? 'Browser memblokir dekripsi di file lokal. Buka halaman lewat HTTPS atau localhost.'
+        : 'PIN salah. Silakan coba lagi.';
+      $('pin-err').hidden = false;
+      $('pin-input').select();
+    } finally {
+      btn.disabled = false; btn.textContent = 'Buka Menu Hari Ini';
+    }
+  });
+
+  if (D.today_locked) {
+    showLocked();
+    let savedPin = '';
+    try { savedPin = localStorage.getItem(PIN_STORE) || ''; } catch (e) {}
+    if (savedPin) {
+      decryptToday(D.today_locked, savedPin).then(payload => {
+        showUnlocked(payload.buys, payload.sells, true);
+      }).catch(() => {
+        try { localStorage.removeItem(PIN_STORE); } catch (e) {}
+      });
+    }
+  } else {
+    showUnlocked(D.buys || [], D.sells || [], false);
+  }
+
+  // Portofolio
+  const kpi = (icon, label, val, note, cls = '', extra = '') => `<div class="card kpi"><div class="box"><span>${I(icon)}</span></div><div class="t"><span>${label}</span><b class="${cls}">${val}</b>${extra}<small>${note}</small></div></div>`;
+  const pfTotal = pf.total_return != null ? pf.total_return : s.total_return;
+  const pfReal = pf.realized_return != null ? pf.realized_return : s.realized_return;
+  const pfUnr = pf.unrealized_return != null ? pf.unrealized_return : s.unrealized_return;
+  const maxSlots = pf.max_slots || 10;
+  const sideSlots = pf.max_slots_side || maxSlots;
+  if (pfReal != null && pfUnr != null) {
+    $('pf-kpis').innerHTML =
+      '<div class="kpis">' +
+      kpi('trending-up', 'Total hasil', pct(pfTotal, 1), RP && pf.total_rp != null ? `${rp(pf.total_rp, true)} sejak ${dt(m.start)}` : `Sudah cair + berjalan sejak ${dt(m.start)}`, pfTotal >= 0 ? 'up' : 'down') +
+      kpi('shield-check', 'Sudah cair (Realized)', pct(pfReal, 1), RP && pf.realized_rp != null ? `${rp(pf.realized_rp, true)}` : 'untung/rugi sudah terjual', pfReal >= 0 ? 'up' : 'down') +
+      kpi('chart-pie', 'Masih berjalan (Unrealized)', pct(pfUnr, 1), RP && pf.unrealized_rp != null ? `${rp(pf.unrealized_rp, true)} dari ${pf.positions.length} saham` : `dari ${pf.positions.length} saham dipegang`, pfUnr >= 0 ? 'up' : 'down') +
+      '</div>';
+  } else {
+    $('pf-kpis').innerHTML = '<div class="kpis">' +
+      kpi('trending-up', 'Hasil sejak awal', pct(pfTotal, 0), `sejak ${dt(m.start)}`, pfTotal >= 0 ? 'up' : 'down') +
+      kpi('banknote', 'Uang tunai', pct(pf.cash_share, 0, false), 'belum diinvestasikan') +
+      kpi('layers', 'Jumlah saham', String(pf.positions.length), `maksimal ${maxSlots} saham`) +
+      '</div>';
+  }
+
+  // Visual komposisi modal + meteran slot
+  const segColors = ['#0c5a86', '#2178a8', '#3c96c7', '#5eb0db', '#11805b', '#2e9e77', '#52b895', '#7b8fa1', '#466885', '#1d4d6b', '#6ea7c9', '#387d7a'];
+  const allocSegs = pf.positions.map((p, idx) => ({ label: p.ticker, w: Math.max(0, p.weight * 100), color: segColors[idx % segColors.length] }));
+  const cashW = Math.max(0, pf.cash_share * 100);
+  const slotDotsHtml = Array.from({ length: maxSlots }, (_, i) => {
+    const cls = i < pf.positions.length ? 'slot-dot filled' : (i >= sideSlots ? 'slot-dot extra' : 'slot-dot');
+    const title = i < pf.positions.length ? `Slot ${i + 1}: ${pf.positions[i].ticker}` : (i >= sideSlots ? 'Slot tambahan saat tren naik' : 'Slot tersedia');
+    return `<span class="${cls}" title="${title}"></span>`;
+  }).join('');
+  const availSide = Math.max(0, sideSlots - pf.positions.length);
+  const extraUp = Math.max(0, maxSlots - sideSlots);
+  $('pf-vis').innerHTML =
+    `<section class="card"><div class="sec-head"><span class="eyebrow">${RP && m.capital ? `Posisi modal ${capLabel}` : 'Posisi modal'}</span><h2>Ke mana modal dipakai?</h2></div>` +
+    `<div class="alloc-bar" aria-label="Komposisi modal">` +
+    allocSegs.map(g => `<div class="alloc-seg" style="width:${g.w.toFixed(1)}%;background:${g.color}" title="${g.label} ${g.w.toFixed(0)}%"></div>`).join('') +
+    (cashW > 0.4 ? `<div class="alloc-seg" style="width:${cashW.toFixed(1)}%;background:var(--brand-soft-2)" title="Kas ${cashW.toFixed(0)}%"></div>` : '') +
+    `</div><div class="alloc-legend">` +
+    allocSegs.map(g => `<span class="alloc-item"><i style="background:${g.color}"></i>${g.label} <b>${g.w.toFixed(0)}%</b></span>`).join('') +
+    `<span class="alloc-item"><i style="background:var(--brand-soft-2)"></i>Kas <b>${cashW.toFixed(0)}%</b>${RP && pf.cash_rp != null ? ` (${price(pf.cash_rp)})` : ''}</span></div></section>` +
+    `<section class="card"><div class="sec-head"><span class="eyebrow">Kapasitas saham</span><h2>${pf.positions.length} dari ${maxSlots} slot terisi</h2></div>` +
+    `<div class="slot-dots" style="grid-template-columns:repeat(${maxSlots},1fr)" aria-label="${pf.positions.length} dari ${maxSlots} slot terisi">${slotDotsHtml}</div>` +
+    `<div class="slot-cap"><span><i style="background:var(--brand)"></i>Terisi (${pf.positions.length})</span>` +
+    `<span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>Tersedia (${availSide})</span>` +
+    (extraUp > 0 ? `<span><i style="border:1px dashed var(--line)"></i>+${extraUp} saat tren naik</span>` : '') +
+    `</div></section>`;
+
+  // Rule chips ringkas (mengganti paragraf panjang)
+  $('pf-n').textContent = pf.positions.length;
+  const pfChips = [
+    s.additive ? [I('banknote'), RP && m.capital ? `Modal tetap ${capLabel}` : 'Modal awal tetap'] : [I('banknote'), 'Compounding portofolio'],
+    RP ? [I('layers'), 'Pembulatan riil 1 lot (100 lbr)'] : [I('layers'), 'Tanpa compounding'],
+    [I('check'), 'Termasuk biaya broker'],
+    L ? [I('clock'), `Fetch live ${L.updated} WIB (±10m)`] : (m.fetched_at ? [I('clock'), `Fetch ${fmtFetch(m.fetched_at)}`] : [I('clock'), `Data ${dt(m.data_until)}`]),
+  ];
+  $('pf-chips').innerHTML = pfChips.map(([ic, txt]) => `<span class="chip">${ic}${txt}</span>`).join('');
+
+  $('pf-list').innerHTML = pf.positions.length ? pf.positions.map(p => {
+    const movePct = Math.min(100, Math.max(10, Math.abs(p.gain || 0) * 180));
+    const pxTrack = p.last_price != null
+      ? `<span class="px-track-wrap"><span class="px-ends"><span>Beli <b>${price(p.buy_price)}</b></span><span>Sekarang <b>${price(p.last_price)}</b></span></span><span class="px-track"><span class="px-fill ${p.gain >= 0 ? 'up' : 'down'}" style="width:${movePct.toFixed(0)}%"></span></span></span>`
+      : `<span class="px-track-wrap"><span class="px-ends"><span>Beli <b>${price(p.buy_price)}</b></span></span></span>`;
+    return `<div class="row">${mono(p.ticker)}<span class="t"><b>${p.ticker}${p.new ? '<span class="tag">baru</span>' : (p.added ? '<span class="tag">+tambah</span>' : '')}</b>` +
+      `<span class="muted small">${RP && p.lots != null ? `${p.lots} lot · ${price(p.cost_rp)} (${pct(p.weight, 0, false)})` : `${pct(p.weight, 0, false)} dari ${s.additive ? 'modal awal' : 'portofolio'}`} · sejak ${p.new ? 'hari ini' : dt(p.since)}${p.selling ? ' · dijual hari ini' : ''}</span>` +
+      pxTrack + `</span>` +
+      `<span class="val ${p.gain >= 0 ? 'up' : 'down'}">${pct(p.gain, 1)}${RP && p.unrealized_rp != null ? `<small>${rp(p.unrealized_rp, true)}</small>` : (p.unrealized != null ? `<small>Unrealized ${pct(p.unrealized, 2)}</small>` : '')}</span></div>`;
+  }).join('')
+    : '<div class="row"><span></span><span class="muted">Belum ada saham yang dipegang (100% uang tunai).</span><span></span></div>';
+
+  // 10 Riwayat transaksi terakhir
+  const hist = pf.recent_trades || [];
+  if (hist.length) {
+    $('pf-hist-sec').hidden = false;
+    $('hist-n').textContent = hist.length;
+    const hWin = hist.filter(t => t.ret >= 0).length;
+    const hLoss = hist.length - hWin;
+    $('hist-chips').innerHTML =
+      `<span class="chip">${I('trending-up')}<span class="up">${hWin} untung</span></span>` +
+      `<span class="chip">${I('trending-down')}<span class="down">${hLoss} rugi</span></span>` +
+      `<span class="chip">${I('check')}Sudah termasuk biaya broker</span>`;
+    $('pf-hist').innerHTML = hist.map(t => {
+      const lotTxt = RP && t.lots != null ? `${t.lots} lot · ` : '';
+      const durTxt = t.bars != null ? ` · ${t.bars} hari bursa` : '';
+      const dateTxt = `${dt(t.entry_date)} – ${t.today ? 'hari ini' : dt(t.exit_date)}`;
+      const subVal = RP && t.pnl_rp != null ? rp(t.pnl_rp, true) : (t.contrib != null ? `Modal ${pct(t.contrib, 2)}` : '');
+      return `<div class="row">${mono(t.ticker)}<span class="t"><b>${t.ticker}${t.today ? '<span class="tag">hari ini</span>' : ''}</b>` +
+        `<span class="muted small">${lotTxt}${dateTxt}${durTxt}</span>` +
+        `<span class="muted small">Beli <b class="num" style="color:var(--fg)">${price(t.buy_price)}</b> → Jual <b class="num" style="color:var(--fg)">${price(t.sell_price)}</b></span></span>` +
+        `<span class="val ${t.ret >= 0 ? 'up' : 'down'}">${pct(t.ret, 1)}${subVal ? `<small>${subVal}</small>` : ''}</span></div>`;
+    }).join('');
+  }
+
+  // Kinerja (tanpa equity curve, dengan gauge drawdown & bar rasio bulan)
+  const annVal = s.avg_annual != null ? s.avg_annual : s.cagr;
+  const ddW = Math.min(100, Math.max(4, Math.abs(s.mdd || 0) * 100));
+  const mWin = D.monthly.filter(x => x.ret > 0.0005).length;
+  const mFlat = D.monthly.filter(x => Math.abs(x.ret) <= 0.0005).length;
+  const mLoss = Math.max(0, D.monthly.length - mWin - mFlat);
+  const mTot = Math.max(1, D.monthly.length);
+  const ddGauge = `<div class="ratio-bar"><i style="width:${ddW.toFixed(0)}%;background:var(--down)"></i><i style="width:${(100 - ddW).toFixed(0)}%;background:var(--surface-2)"></i></div>`;
+  const winBar = `<div class="ratio-bar"><i style="width:${(mWin / mTot * 100).toFixed(1)}%;background:var(--up)" title="${mWin} bulan untung"></i><i style="width:${(mFlat / mTot * 100).toFixed(1)}%;background:var(--brand-soft-2)" title="${mFlat} bulan kas 100%"></i><i style="width:${(mLoss / mTot * 100).toFixed(1)}%;background:var(--down)" title="${mLoss} bulan rugi"></i></div>` +
+    `<div class="ratio-lbl"><span class="up">${mWin} untung</span><span>${mFlat} kas</span><span class="down">${mLoss} rugi</span></div>`;
+  $('perf-kpis').innerHTML = kpi('trending-up', 'Rata-rata per tahun', pct(annVal, 1), (s.additive ? 'modal tetap · ' : '') + `${dt(m.start)} – ${dt(m.data_until)}`, annVal >= 0 ? 'up' : 'down') +
+    kpi('trending-down', 'Penurunan terbesar', pct(s.mdd, 1), s.additive ? 'batas risiko historis dari puncak' : 'dari titik tertinggi', 'down', ddGauge) +
+    kpi('calendar-check', 'Bulan untung', pct(s.positive_months, 0, false), `dari ${D.monthly.length} bulan`, '', winBar);
+  if (s.additive) {
+    $('heat-note').textContent = RP && m.capital
+      ? `Hasil bulanan terhadap modal tetap ${capLabel} (1 lot riil, tanpa compounding). Hijau untung, merah rugi.`
+      : 'Hasil bulanan terhadap modal awal tetap (tanpa compounding). Hijau untung, merah rugi.';
+  }
+
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const byMonth = Object.fromEntries(D.monthly.map(x => [x.month, x.ret]));
+  const shade = r => {
+    if (Math.abs(r) < 0.0005) return 'background:var(--surface-2);color:var(--muted)';
+    const p = Math.min(Math.abs(r) / .25, 1) * 82 + 10, c = r > 0 ? 'var(--up)' : 'var(--down)';
+    return `background:color-mix(in srgb, ${c} ${p.toFixed(0)}%, var(--surface));color:${p > 52 ? 'var(--on-strong)' : 'var(--fg)'}`;
+  };
+  $('heat').innerHTML = '<thead><tr><th></th>' + months.map(x => `<th>${x}</th>`).join('') + '<th class="gap"></th><th>Setahun</th></tr></thead><tbody>' +
+    D.yearly.map(y => '<tr><th class="row-h">' + y.year + '</th>' + months.map((_, i) => {
+      const r = byMonth[`${y.year}-${String(i + 1).padStart(2, '0')}`];
+      return r == null ? '<td class="na">·</td>' : `<td style="${shade(r)}" title="${months[i]} ${y.year}: ${pct(r)}">${pct(r, 1)}</td>`;
+    }).join('') + `<td class="gap"></td><td class="y" style="${shade(y.ret / 2)}" title="${y.year}: ${pct(y.ret)}${y.partial ? ' (tahun berjalan)' : ''}">${pct(y.ret, 1)}${y.partial ? '*' : ''}</td></tr>`).join('') + '</tbody>';
+  $('heat-cards').innerHTML = D.yearly.slice().reverse().map(y => `<div class="ycard"><div class="yhead"><b>${y.year}${y.partial ? ' (berjalan)' : ''}</b>` +
+    `<span class="ytot" style="${shade(y.ret / 2)}">${pct(y.ret, 1)}</span></div><div class="mgrid">` + months.map((mm, i) => {
+      const r = byMonth[`${y.year}-${String(i + 1).padStart(2, '0')}`];
+      return r == null ? `<div class="mcell na"><span>${mm}</span><b>·</b></div>` : `<div class="mcell" style="${shade(r)}"><span>${mm}</span><b>${pct(r, 1)}</b></div>`;
+    }).join('') + '</div></div>').join('');
+  $('legend').innerHTML = '<span>Rugi</span><span class="scale">' + [-.25, -.12, -.04, 0, .04, .12, .25].map(r => `<i style="${shade(r)}"></i>`).join('') +
+    '</span><span>Untung</span><span>· abu-abu 0,0% = kas 100%</span><span>· * tahun berjalan</span>';
+
+  $('foot').innerHTML = `<details class="faq"><summary><span class="sum-l">${I('info')}<span>Catatan simulasi & jadwal pembaruan</span></span><span class="muted small">Klik untuk baca ▾</span></summary>` +
+    `<div class="faq-body"><p>Diperbarui otomatis setiap jam saat bursa BEI buka (09:00–16:00 WIB) dan setelah penutupan (17:00–19:00 WIB) pada hari bursa. Hari libur BEI dilewati otomatis. Data penutupan terakhir: ${dtl(m.data_until)}${m.fetched_at ? ` · fetch terakhir ${fmtFetch(m.fetched_at)}` : ''}.</p>` +
+    `<p>Hasil di halaman ini berasal dari simulasi portofolio contoh dengan aturan tetap${s.additive ? ' (modal awal tetap, tanpa compounding)' : ''}, sudah termasuk biaya transaksi. Hasil masa lalu tidak menjamin hasil ke depan, dan nilai investasi bisa turun. Keputusan membeli atau menjual tetap di tanganmu.</p></div></details>`;
+
+  const views = ['hari-ini', 'portofolio', 'kinerja'];
+  const defaultView = D.today_locked ? 'kinerja' : 'hari-ini';
+  const show = () => {
+    const h = location.hash.slice(1), v = views.includes(h) ? h : defaultView;
+    views.forEach(x => { $('view-' + x).hidden = x !== v; });
+    document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+  };
+  window.addEventListener('hashchange', show); show();
+})();
+</script>
+
+</body>
+</html>
